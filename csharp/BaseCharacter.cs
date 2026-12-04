@@ -18,16 +18,19 @@ namespace RpgBattleSystem
         public int Intelligence { get; }
         public double Crit { get; }
         public double CritChance { get; }
-        public Weapon Weapon { get; private set; }
+        public Weapon Weapon { get; }
+        public Armor Armor { get; }
+        public CharacterClass Class { get; }
 
         protected BaseCharacter()
-            : this("Безымянный", 100, 3, 25, 5, 0, 3, 1.0, 0.0, new Weapon())
+            : this("Безымянный", 100, 3, 25, 5, 0, 3, 1.0, 0.0, new Weapon(), new Armor(), CharacterClass.Warrior)
         {
              Console.WriteLine($"Создан персонаж по умолчанию: {Name}");
         }
 
         protected BaseCharacter(string name, int maxHealth, int strength, int maxStamina, int agility, 
-                                int defense, int intelligence, double crit, double critChance, Weapon weapon)
+                                int defense, int intelligence, double crit, double critChance, 
+                                Weapon weapon, Armor armor, CharacterClass ownerClass)
         {
             Name = name;
             if (maxHealth <= 0)
@@ -62,6 +65,14 @@ namespace RpgBattleSystem
             {
                 throw new InvalidCharacterParameter("critChance", critChance);
             }
+            if (weapon == null || !weapon.IsAllowedFor(ownerClass))
+            {
+                throw new InvalidEquipment(weapon?.Name ?? "Без оружия", ownerClass);
+            }
+            if (armor == null || !armor.IsAllowedFor(ownerClass))
+            {
+                throw new InvalidEquipment(armor?.Name ?? "Без брони", ownerClass);
+            }
             Health = maxHealth;
             MaxHealth = maxHealth;
             Strength = strength;
@@ -72,8 +83,9 @@ namespace RpgBattleSystem
             Intelligence = intelligence;
             Crit = crit;
             CritChance = critChance;
-            Weapon = weapon ?? new Weapon();
-
+            Weapon = weapon;
+            Armor = armor;
+            Class = ownerClass;
             _count++;
             Console.WriteLine($"Создан персонаж: {Name}");
         }
@@ -91,7 +103,9 @@ namespace RpgBattleSystem
             Intelligence = other.Intelligence;
             Crit = other.Crit;
             CritChance = other.CritChance;
-            Weapon = other.Weapon != null ? new Weapon(other.Weapon) : null;
+            Weapon = new Weapon(other.Weapon);
+            Armor = new Armor(other.Armor);
+            Class = other.Class;
             _count++;
 
             Console.WriteLine($"Создана копия персонажа: {Name}");
@@ -136,6 +150,12 @@ namespace RpgBattleSystem
             {
                 Console.WriteLine($"{Name} уклоняется от атаки!");
                 return 0;
+            }
+
+            if (Armor != null && !Armor.IsBroken())
+            {
+                amount = Armor.ReduceDamage(amount);
+                Armor.Use();
             }
 
             int reducedHealth = Math.Max(amount - Defense, 0);
@@ -242,5 +262,7 @@ namespace RpgBattleSystem
         protected bool IsCrit() => _random.NextDouble() * 100.0 < GetTotalCritChance();
 
         protected int ApplyCrit(int baseDamage) => IsCrit() ? (int)Math.Round(baseDamage * GetTotalCrit()) : baseDamage;
+
+        public override string ToString() => Describe();
     }
 }

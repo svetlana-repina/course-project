@@ -1,180 +1,139 @@
 using System;
 using System.Collections.Generic;
-using CharacterList = System.Collections.Generic.List<RpgBattleSystem.BaseCharacter>;
+using RpgBattleSystem;
 
-namespace RpgBattleSystem
+class Program
 {
-    class Program
+    static void Main()
     {
-        private static void TryRecoverMana(BaseCharacter character, int amount)
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+        Console.WriteLine("\n========= ПЕРЕГРУЗКА ФУНКЦИЙ: =========");
+        var fighters = new List<BaseCharacter>
         {
-            if (character is IManaUser manaUser)
-            {
-                manaUser.RestoreMana(amount);
-                Console.WriteLine($"через интерфейс IManaUser восстановлено {amount}, мана: {manaUser.Mana}/{manaUser.MaxMana}");
-            }
-            else
-            {
-                Console.WriteLine("интерфейс IManaUser не реализован");
-            }
+            new Warrior("Воин", 150,
+                new Weapon("Меч", 15, DamageType.Physical, 100, 0.2, 2.5,
+                    new[] { CharacterClass.Warrior }),
+                new Armor("Тяжёлый доспех", 15, 10, 100,
+                    new[] { CharacterClass.Warrior }),
+                10),
+            new Mage("Маг", 100,
+                new Weapon("Посох", 12, DamageType.Magical, 100, 0.25, 3.0,
+                    new[] { CharacterClass.Mage, CharacterClass.Priest }),
+                new Armor("Лёгкая роба", 5, 0, 100,
+                    new[] { CharacterClass.Mage, CharacterClass.Priest }),
+                35)
+        };
+
+        Console.WriteLine($"Find(fighters, \"Маг\"): {Finder.Find(fighters, "Маг")?.Name ?? "null"}");
+        Console.WriteLine($"Find(fighters, 0): {Finder.Find(fighters, 0)?.Name ?? "null"}");
+        Console.WriteLine($"Find(fighters, \"Паладин\"): {Finder.Find(fighters, "Паладин")?.Name ?? "null"}");
+        
+        Console.WriteLine("\n========= ПЕРЕГРУЗКА ОПЕРАТОРОВ: =========");
+        Console.WriteLine("--- Damage: ---");
+        var baseDmg = new Damage(10, DamageType.Physical);
+        var bonus = new Damage(5,  DamageType.Physical);
+        var total = baseDmg + bonus;
+        var crit = total * 2.0;
+
+        Console.WriteLine($"base + bonus = {total}");
+        Console.WriteLine($"total * 2.0  = {crit}");
+        Console.WriteLine($"base < total = {baseDmg.CompareTo(total) < 0}");
+        Console.WriteLine($"base == Damage(10, Physical) = {baseDmg == new Damage(10, DamageType.Physical)}");
+        Console.WriteLine($"base == Damage(10, Magical)  = {baseDmg == new Damage(10, DamageType.Magical)}");
+
+        try
+        {
+            var physical = new Damage(10, DamageType.Physical);
+            var magical  = new Damage(5,  DamageType.Magical);
+            var _ = physical + magical;
+        }
+        catch (InvalidOperationException error)
+        {
+            Console.WriteLine($"Перехвачено: {error.Message}");
+        }
+        
+        Console.WriteLine("\n--- Armor: ---");
+        var light = new Armor("Лёгкая роба", 5, 0, 100,
+            new[] { CharacterClass.Mage });
+        var heavy = new Armor("Тяжёлый доспех", 15, 10, 100,
+            new[] { CharacterClass.Warrior });
+
+        Console.WriteLine($"light < heavy = {light.CompareTo(heavy) < 0}");
+        Console.WriteLine($"light == Armor(Лёгкая роба, 5) = {light == new Armor("Лёгкая роба", 5, 0, 100, new[] { CharacterClass.Mage })}");
+
+        Console.WriteLine("\n--- Weapon: ---");
+        var sword = new Weapon("Меч", 15, DamageType.Physical, 100, 0.2, 2.5,
+        new[] { CharacterClass.Warrior });
+        var sword2 = new Weapon(sword);
+        var staff = new Weapon("Посох", 12, DamageType.Magical, 100, 0.25, 3.0, 
+        new[] { CharacterClass.Mage });
+
+        Console.WriteLine($"Weapon: sword == sword2 = {sword == sword2}");
+        Console.WriteLine($"Weapon: sword == staff  = {sword == staff}");
+        Console.WriteLine($"Weapon: sword < staff   = {sword.CompareTo(staff) < 0}");
+
+        Console.WriteLine("\n========= ПЕРЕОПРЕДЕЛЕНИЕ ToString(): =========");
+        Console.WriteLine($"Damage: {baseDmg}");
+
+        Console.WriteLine("\nArmor:");
+        Console.WriteLine(light);
+        Console.WriteLine(heavy);
+
+        Console.WriteLine($"\nWeapon:");
+        Console.WriteLine(sword);
+
+        Console.WriteLine("\nBaseCharacter:");
+        foreach (var c in fighters)
+        {
+            Console.WriteLine(c);
+        }
+        
+        Console.WriteLine("\n========= INTERNAL: =========");
+        var w = new Weapon("Тестовый меч", 10, DamageType.Physical, 100, 0.1, 1.0);
+        Console.WriteLine($"Прочность до: {w.Durability}");
+        w.Durability = 50;
+        Console.WriteLine($"Прочность после: {w.Durability}");
+
+        Console.WriteLine("\n========= ШАБЛОННАЯ ФУНКЦИЯ: =========");
+        Console.WriteLine($"Percent(3, 12)    = {MathHelper.Percent(3, 12)} (int)");
+        Console.WriteLine($"Percent(1.5, 6.0) = {MathHelper.Percent(1.5, 6.0)} (double)");
+
+        Console.WriteLine("\n========= ШАБЛОННЫЙ КЛАСС: =========");
+        var queue = new TurnQueue<BaseCharacter>();
+        queue.Add(new Warrior("Воин1", 150,
+            new Weapon("Меч", 15, DamageType.Physical, 100, 0.2, 2.5, new[] { CharacterClass.Warrior }),
+            new Armor("Тяжёлый", 15, 10, 100, new[] { CharacterClass.Warrior }), 10));
+        queue.Add(new Mage("Маг1", 100,
+            new Weapon("Посох", 12, DamageType.Magical, 100, 0.25, 3.0, new[] { CharacterClass.Mage }),
+            new Armor("Роба", 5, 0, 100, new[] { CharacterClass.Mage }), 35));
+        queue.Add(new Rogue("Разбойник1", 110,
+            new Weapon("Кинжал", 7, DamageType.Physical, 100, 0.15, 2.0, new[] { CharacterClass.Rogue }),
+            new Armor("Кожа", 5, 0, 100, new[] { CharacterClass.Rogue }), 5));
+        queue.Add(new Priest("Жрец1", 90,
+            new Weapon("Посох", 12, DamageType.Magical, 100, 0.25, 3.0, new[] { CharacterClass.Priest }),
+            new Armor("Роба", 5, 0, 100, new[] { CharacterClass.Priest }), 20));
+
+        for (int i = 0; i < 8; i++)
+        {
+            var next = queue.PopNext();
+            Console.WriteLine($"  Ход {i + 1}: {next?.Name} (ловкость {next?.Agility})");
         }
 
-        static void Main()
-        {
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
+        Console.WriteLine("\n========= ШАБЛОННЫЙ МЕТОД: =========");
+        var warriors = new TurnQueue<Warrior>();
+        warriors.Add(new Warrior("Воин2", 120,
+            new Weapon("Меч", 15, DamageType.Physical, 100, 0.2, 2.5, new[] { CharacterClass.Warrior }),
+            new Armor("Тяжёлый", 15, 10, 100, new[] { CharacterClass.Warrior }), 10));
 
+        var mages = new TurnQueue<Mage>();
+        mages.Add(new Mage("Маг2", 80,
+            new Weapon("Посох", 12, DamageType.Magical, 100, 0.25, 3.0, new[] { CharacterClass.Mage }),
+            new Armor("Роба", 5, 0, 100, new[] { CharacterClass.Mage }), 50));
 
-            var sword = new Weapon("Меч", 15, DamageType.Physical, 100, 0.2, 2.5);
-            var staff1 = new Weapon("Посох", 12, DamageType.Magical, 100, 0.25, 3.0);
-            var staff2 = new Weapon("Посох", 12, DamageType.Magical, 100, 0.25, 3.0);
-            var dagger = new Weapon("Кинжал", 7, DamageType.Physical, 100, 0.15, 2.0);
-
-            var warrior = new Warrior("Воин", 150, sword, 10);
-            var mage = new Mage("Маг", 100, staff1, 35);
-            var priest = new Priest("Жрец", 90, staff2, 25);
-
-            Console.WriteLine("\n========= РАННЕЕ И ПОЗДНЕЕ СВЯЗЫВАНИЕ: =========");
-            BaseCharacter character = warrior;
-            Console.WriteLine("Раннее связывание (невиртуальный метод GetKind()):");
-            Console.WriteLine(character.GetKind());
-            Console.WriteLine("Позднее связывание (виртуальный метод Describe()):");
-            Console.WriteLine(character.Describe());
-
-            Console.WriteLine("\n========= ИСПОЛЬЗОВАНИЕ ИНТЕРФЕЙСА: =========");
-            TryRecoverMana(mage, 5);
-            TryRecoverMana(priest, 5);
-            TryRecoverMana(warrior, 5);
-
-            Console.WriteLine("\n========= ПРОВЕРКА ТИПА: =========");
-            BaseCharacter warriorBase = warrior;
-            BaseCharacter mageBase = mage;
-
-            bool isNotManaUser = (warriorBase as IManaUser) == null;
-            Console.WriteLine($"warrior as IManaUser: {(isNotManaUser ? "null" : "не null")}");
-
-            isNotManaUser = (mageBase as IManaUser) == null;
-            Console.WriteLine($"mage as IManaUser: {(isNotManaUser ? "null" : "не null")}");
-
-            Console.WriteLine("\n========= ИСКЛЮЧЕНИЯ: =========");
-            Console.WriteLine("--- Не хватает маны: ---");
-            Console.WriteLine("используем навык мага несколько раз");
-            try
-            {
-                for (int i = 0; i < 2; i++)
-                {
-                    mage.UseSkill(warrior);
-                }
-            }
-            catch (NotEnoughMana error)
-            {
-                Console.WriteLine($"Перехвачено: {error.Message}, ход пропущен");
-                mage.SkipTurn();
-            }
-
-            Console.WriteLine("--- Не хватает выносливости: ---");
-            var dummy = new Mage("Болванчик", 1000, staff1, 100);
-            try
-            {
-                for (int i = 0; i < 6; i++)
-                {
-                    warrior.UseSkill(dummy);
-                }
-            }
-            catch(NotEnoughStamina error)
-            {
-                Console.WriteLine($"Перехвачено: {error.Message}, ход пропущен");
-                warrior.SkipTurn();
-            }
-
-            Console.WriteLine("--- Недопустимые параметры констуктора: ---");
-            try
-            {
-                Console.WriteLine("Попытка создать воина с maxHealth = -10:");
-                var bad = new Warrior("Плохой", -10, sword, 5);
-            }
-            catch(InvalidCharacterParameter error)
-            {
-                Console.WriteLine($"Не удалось создать персонажа: {error.Message}");
-            }
-
-            try
-            {
-                Console.WriteLine("Попытка создать мага с maxMana = 0:");
-                var badMage = new Mage("ПлохойМаг", 100, staff1, 0);
-            }
-            catch(InvalidCharacterParameter error)
-            {
-                Console.WriteLine($"Не удалось создать персонажа: {error.Message}");
-            }
-
-            Console.WriteLine("--- Действие мёртвого персонажа: ---");
-            var newMage = new Mage("Новый Маг", 100, staff1, 35);
-            try
-            {
-                while(warrior.IsAlive())
-                {
-                    warrior.TakeDamage(1000);
-                }
-                Console.WriteLine("Воин мёртв, пытаемся заставить его атаковать:");
-                warrior.Attack(newMage);
-            }
-            catch(CharacterIsDead error)
-            {
-                Console.WriteLine($"Перехвачено: {error.Message}");
-            }
-
-            Console.WriteLine("--- Попытка атаковать мёртвого персонажа: ---");
-            try
-            {
-                Console.WriteLine("Пытаемся заставить мага атаковать мёртвого воина:");
-                newMage.Attack(warrior);
-            }
-            catch(CharacterIsDead error)
-            {
-                Console.WriteLine($"Перехвачено: {error.Message}");
-            }
-
-            Console.WriteLine("\n========= КОНФИГУРИРОВАНИЕ: =========");
-            Console.WriteLine("--- Random vs random: ---");
-            var warrior2 = new Warrior("Воин2", 100, sword, 10);
-            var mage2 = new Mage("Маг2", 80, staff1, 65);
-
-            var battle = new Battle(warrior2, mage2, new RandomActionChooser(), new RandomActionChooser());
-            for (int i = 0; i < 15 && !battle.IsFinished(); i++)
-            {
-                battle.PerformTurn();
-            }
-            battle.PrintWinner();
-
-            Console.WriteLine("--- Console vs console: ---");
-            var warrior3 = new Warrior("Воин3", 150, sword, 10);
-            var mage3 = new Mage("Маг3", 100, staff1, 65);
-            var battle2 = new Battle(warrior3, mage3, new RandomActionChooser(), new RandomActionChooser());
-
-            Console.WriteLine("Первый ход случайный");
-            battle2.PerformTurn();
-
-            Console.WriteLine("Меняем рандомный выбор действия на консольный ввод");
-            battle2.SetChoosers(new ConsoleActionChooser(), new ConsoleActionChooser());
-
-            Console.WriteLine("Второй ход с выбором действия через консоль");
-            battle2.PerformTurn();
-
-            Console.WriteLine("\n========= ICOMPARABLE: =========");
-            Console.WriteLine("Создаём список персонажей");
-            var team = new List<BaseCharacter>
-            {
-                new Warrior("Дагбранд", 100, sword, 5),
-                new Mage("Грамрвальд", 80, staff1, 30),
-                new Priest("Сэларимирена", 90, staff2, 20),
-                new Rogue("Глеб", 85, dagger, 3),
-            };
-            Console.WriteLine("Сортируем список персонажей по именам");
-            team.Sort();
-            foreach (var hero in team) 
-            {   
-                Console.WriteLine($" {hero.Name}");
-            }
-        }   
+        var all = new TurnQueue<BaseCharacter>();
+        all.AddAllFromQueue(warriors);
+        all.AddAllFromQueue(mages);
+        Console.WriteLine($"Всего в общей очереди: {all.Size()}");
     }
 }

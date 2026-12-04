@@ -11,8 +11,8 @@ namespace RpgBattleSystem
         public int Mana { get; private set; }
         public int MaxMana { get; }
 
-        public Mage(string name, int maxHealth, Weapon weapon, int maxMana)
-            : base(name, maxHealth, 3, 10, 10, 5, 25, 2.0, 25.0, weapon)
+        public Mage(string name, int maxHealth, Weapon weapon, Armor armor, int maxMana)
+            : base(name, maxHealth, 3, 10, 10, 5, 25, 2.0, 25.0, weapon, armor, CharacterClass.Mage)
         {
             if (maxMana <= 0)
             {
@@ -47,7 +47,7 @@ namespace RpgBattleSystem
                 throw new NotEnoughMana(Name, ManaAttackCost, Mana);
             }
 
-            Mana -= ManaAttackCost;
+            SpendMana(ManaAttackCost);
             int intelligenceBonus = (int)Math.Round(Intelligence / 1.5);
             int baseDamage = Weapon.CalculateBaseDamage(Strength) + intelligenceBonus;
             int finalDamage = ApplyCrit(baseDamage);
@@ -84,7 +84,7 @@ namespace RpgBattleSystem
                 throw new NotEnoughMana(Name, ManaSkillCost, Mana);
             }
 
-            Mana -= ManaSkillCost;
+            SpendMana(ManaSkillCost);
             int skillDamage = Intelligence * 2;
             int finalDamage = ApplyCrit(skillDamage);
             int dealtDamage = target.TakeDamage(finalDamage);
@@ -95,7 +95,7 @@ namespace RpgBattleSystem
 
         public override void SkipTurn()
         {
-            Mana = Min(Mana + ManaAttackCost, MaxMana);
+            RestoreMana(ManaAttackCost);
             Console.WriteLine($"{Name} пропускает ход и восстанавливает часть маны");
         }
 

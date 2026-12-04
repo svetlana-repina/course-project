@@ -9,8 +9,8 @@ namespace RpgBattleSystem
 
         public int PoisonDamage { get; }
 
-        public Rogue(string name, int maxHealth, Weapon weapon, int poisonDamage)
-            : base(name, maxHealth, 5, 65, 20, 5, 3, 1.5, 20.0, weapon)
+        public Rogue(string name, int maxHealth, Weapon weapon, Armor armor, int poisonDamage)
+            : base(name, maxHealth, 5, 65, 20, 5, 3, 1.5, 20.0, weapon, armor, CharacterClass.Rogue)
         {
             if (poisonDamage < 0)
             {

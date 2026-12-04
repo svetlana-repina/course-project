@@ -11,8 +11,8 @@ namespace RpgBattleSystem
         public int Mana { get; private set; }
         public int MaxMana { get; }
 
-        public Priest(string name, int maxHealth, Weapon weapon, int maxMana)
-            : base(name, maxHealth, 3, 10, 10, 5, 15, 1.75, 15.0, weapon)
+        public Priest(string name, int maxHealth, Weapon weapon, Armor armor, int maxMana)
+            : base(name, maxHealth, 3, 10, 10, 5, 15, 1.75, 15.0, weapon, armor, CharacterClass.Priest)
         {
             if (maxMana <= 0)
             {
@@ -48,7 +48,7 @@ namespace RpgBattleSystem
                 throw new NotEnoughMana(Name, ManaAttackCost, Mana);
             }
 
-            Mana -= ManaAttackCost;
+            SpendMana(ManaAttackCost);
             int intelligenceBonus = Intelligence / 4;
             int baseDamage = Weapon.CalculateBaseDamage(Strength) + intelligenceBonus;
             int finalDamage = ApplyCrit(baseDamage);
@@ -81,7 +81,7 @@ namespace RpgBattleSystem
                 throw new NotEnoughMana(Name, ManaSkillCost, Mana);
             }
 
-            Mana -= ManaSkillCost;
+            SpendMana(ManaSkillCost);
             int healAmount = Intelligence;
             Console.WriteLine($"{Name} использует навык");
             Heal(healAmount);
@@ -89,7 +89,7 @@ namespace RpgBattleSystem
 
         public override void SkipTurn()
         {
-            Mana = Min(Mana + ManaAttackCost, MaxMana);
+            RestoreMana(ManaAttackCost);
             Console.WriteLine($"{Name} пропускает ход и восстанавливает часть маны");
         }
 

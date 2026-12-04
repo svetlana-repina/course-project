@@ -1,28 +1,19 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace RpgBattleSystem
 {
-    public class Weapon
+    public class Weapon : IEquatable<Weapon>, IComparable<Weapon>
     {
         public string Name { get; }
+        public int Damage { get; }
         public DamageType DamageType { get; }
+        public int Durability { get; internal set; }
         public int MaxDurability { get; }
         public double BonusCrit { get; }
         public double BonusCritChance { get; }
-
-        private int _damage;
-        public int Damage
-        {
-            get => _damage;
-            private set => _damage = value > 0 ? value : 1;
-        }
-
-        private int _durability;
-        public int Durability
-        {
-            get => _durability;
-            private set => _durability = (value <= 100 && value >= 0) ? value : 50;
-        }
+        public IReadOnlyList<CharacterClass> AllowedClasses { get; }
 
         public Weapon()
             : this("Кулак", 1, DamageType.Physical, 100, 0.0, 0.0)
@@ -30,7 +21,8 @@ namespace RpgBattleSystem
             Console.WriteLine($"Создано оружие по умолчанию: {Name}");
         }
 
-        public Weapon(string name, int damage, DamageType damageType, int maxDurability, double bonusCrit, double bonusCritChance)
+        public Weapon(string name, int damage, DamageType damageType, int maxDurability, 
+        double bonusCrit, double bonusCritChance, IEnumerable<CharacterClass>? allowedClasses = null)
         {
             Name = name;
             DamageType = damageType;
@@ -55,6 +47,16 @@ namespace RpgBattleSystem
                 throw new InvalidCharacterParameter("bonusCritChance", bonusCritChance);
             }
             BonusCritChance = bonusCritChance;
+            var list = allowedClasses?.ToList() ?? new List<CharacterClass>
+            {
+                CharacterClass.Warrior, CharacterClass.Mage,
+                CharacterClass.Priest,  CharacterClass.Rogue
+            };
+            if (list.Count == 0)
+            {
+                throw new ArgumentException("Список классов пуст");
+            }
+            AllowedClasses = list;
             Console.WriteLine($"Создано оружие: {Name}");
         }
 
@@ -65,8 +67,9 @@ namespace RpgBattleSystem
             MaxDurability = other.MaxDurability;
             BonusCrit = other.BonusCrit;
             BonusCritChance = other.BonusCritChance;
-            _damage = other.Damage;
-            _durability = other.Durability;
+            Damage = other.Damage;
+            Durability = other.Durability;
+            AllowedClasses = other.AllowedClasses.ToList();
         }
         
         public int CalculateBaseDamage(int strength)
@@ -115,6 +118,45 @@ namespace RpgBattleSystem
                 DamageType.Magical => "магический",
                 _ => "неизвестный"
             };
+        }
+
+        public bool IsAllowedFor(CharacterClass c) => AllowedClasses.Contains(c);
+
+        public static bool operator ==(Weapon? left, Weapon? right)
+        {
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+            if (left is null || right is null)
+            {
+                return false;
+            }
+            return left.Equals(right);
+        }
+
+        public static bool operator !=(Weapon? left, Weapon? right) => !(left == right);
+
+        public bool Equals(Weapon? other)
+        {
+            if (other is null)
+            {
+                return false;
+            }
+            return Name == other.Name && DamageType == other.DamageType;
+        }
+
+        public override bool Equals(object? obj) => Equals(obj as Weapon);
+        public override int GetHashCode() => HashCode.Combine(Name, DamageType);
+
+        public int CompareTo(Weapon? other)
+        {
+            if (other is null)
+            {
+                return 1;
+            }
+            int cmp = string.Compare(Name, other.Name, StringComparison.CurrentCulture);
+            return cmp != 0 ? cmp : DamageType.CompareTo(other.DamageType);
         }
     }
 }

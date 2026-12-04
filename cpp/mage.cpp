@@ -5,14 +5,14 @@
 #include <algorithm>
 #include <cmath>
 
-Mage::Mage(const std::string& name, int maxHealth, std::shared_ptr<Weapon> weapon, int maxMana)
-    : BaseCharacter(name, maxHealth, 3, 10, 10, 5, 25, 2.0, 25.0, std::move(weapon)), 
+Mage::Mage(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana)
+    : BaseCharacter(name, maxHealth, 3, 10, 10, 5, 25, 2.0, 25.0, std::move(weapon), std::move(armor), CharacterClass::Mage), 
     mana(maxMana), 
     maxMana(maxMana)
 {
     if (maxMana <= 0)
     {
-        throw InvalidCharacterParameter("maxMana", maxMana);
+        throw InvalidParameter("maxMana", maxMana);
     }
     std::cout << "Создан маг: " << GetName() << "\n";
 }
@@ -41,12 +41,12 @@ int Mage::Attack(BaseCharacter& target)
 
     mana -= manaAttackCost;
     int intelligenceBonus = static_cast<int>(std::round(GetIntelligence() / 1.5));
-    int baseDamage = GetWeapon()->calculateBaseDamage(GetStrength()) + intelligenceBonus;
+    int baseDamage = GetWeapon()->CalculateBaseDamage(GetStrength()) + intelligenceBonus;
     int finalDamage = ApplyCrit(baseDamage);
     bool isCrit = (finalDamage > baseDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
     BattleLog::LogAttack(*this, target);
-    GetWeapon()->use();
+    GetWeapon()->Use();
 
     std::cout << GetName() << " атакует " << target.GetName();
     if (isCrit)
@@ -125,4 +125,9 @@ int Mage::GetMana() const
 int Mage::GetMaxMana() const
 {
     return maxMana;
+}
+
+CharacterClass Mage::GetClass() const
+{
+    return CharacterClass::Mage;
 }

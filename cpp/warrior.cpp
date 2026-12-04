@@ -4,17 +4,17 @@
 #include <iostream>
 #include <algorithm>
 
-Warrior::Warrior(const std::string& name, int maxHealth, std::shared_ptr<Weapon> weapon, int rage)
-    : BaseCharacter(name, maxHealth, 10, 50, 5, 10, 3, 1.2, 15.0, std::move(weapon)), 
+Warrior::Warrior(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int rage)
+    : BaseCharacter(name, maxHealth, 10, 50, 5, 10, 3, 1.2, 15.0, std::move(weapon), std::move(armor), CharacterClass::Warrior), 
     rage(rage)
 {
     if (rage < 0)
     {
-        throw InvalidCharacterParameter("rage", rage);
+        throw InvalidParameter("rage", rage);
     }
     if (rage > maxRage)
     {
-        throw InvalidCharacterParameter("rage", rage);
+        throw InvalidParameter("rage", rage);
     }
     std::cout << "Создан воин: " << name << "\n";
 }
@@ -42,12 +42,12 @@ int Warrior::Attack(BaseCharacter& target)
     }
 
     int rageBonus = static_cast<int>(rage * 0.1);
-    int baseDamage = GetWeapon()->calculateBaseDamage(GetStrength()) + rageBonus;
+    int baseDamage = GetWeapon()->CalculateBaseDamage(GetStrength()) + rageBonus;
     int finalDamage = ApplyCrit(baseDamage);
     bool isCrit = (finalDamage > baseDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
     BattleLog::LogAttack(*this, target);
-    GetWeapon()->use();
+    GetWeapon()->Use();
 
     std::cout << GetName() << " атакует " << target.GetName();
     if (isCrit)
@@ -90,12 +90,12 @@ void Warrior::UseSkill(BaseCharacter& target)
         throw NotEnoughStamina(GetName(), staminaSkillCost, GetStamina());
     }
 
-    int doubleDamage = GetWeapon()->calculateBaseDamage(GetStrength()) * 2;
+    int doubleDamage = GetWeapon()->CalculateBaseDamage(GetStrength()) * 2;
     int finalDamage = ApplyCrit(doubleDamage);
     bool isCrit = (finalDamage > doubleDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
     BattleLog::LogAttack(*this, target);
-    GetWeapon()->use();
+    GetWeapon()->Use();
     std::cout << GetName() << " использует навык на " << target.GetName() << " и наносит двойной урон (" << dealtDamage << ")";
     if (isCrit)
     {
@@ -120,4 +120,9 @@ int Warrior::GetRage() const
 std::string Warrior::GetKind() const
 {
     return "воин";
+}
+
+CharacterClass Warrior::GetClass() const
+{
+    return CharacterClass::Warrior;
 }

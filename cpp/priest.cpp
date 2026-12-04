@@ -4,14 +4,14 @@
 #include <iostream>
 #include <algorithm>
 
-Priest::Priest(const std::string& name, int maxHealth, std::shared_ptr<Weapon> weapon, int maxMana)
-    :BaseCharacter(name, maxHealth, 3, 10, 10, 5, 15, 1.75, 15.0, std::move(weapon)), 
+Priest::Priest(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana)
+    :BaseCharacter(name, maxHealth, 3, 10, 10, 5, 15, 1.75, 15.0, std::move(weapon), std::move(armor), CharacterClass::Priest), 
     mana(maxMana),
     maxMana(maxMana)
 {
     if (maxMana <= 0)
     {
-        throw InvalidCharacterParameter("maxMana", maxMana);
+        throw InvalidParameter("maxMana", maxMana);
     }
     std::cout << "Создан жрец: " << GetName() << "\n";
 }
@@ -40,12 +40,12 @@ int Priest::Attack(BaseCharacter& target)
 
     mana -= manaAttackCost;
     int intelligenceBonus = GetIntelligence() / 4;
-    int baseDamage = GetWeapon()->calculateBaseDamage(GetStrength()) + intelligenceBonus;
+    int baseDamage = GetWeapon()->CalculateBaseDamage(GetStrength()) + intelligenceBonus;
     int finalDamage = ApplyCrit(baseDamage);
     bool isCrit = (finalDamage > baseDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
     BattleLog::LogAttack(*this, target);
-    GetWeapon()->use();
+    GetWeapon()->Use();
 
     std::cout << GetName() << " атакует " << target.GetName();
     if (isCrit)
@@ -124,4 +124,9 @@ int Priest::GetMana() const
 int Priest::GetMaxMana() const
 {
     return maxMana;
+}
+
+CharacterClass Priest::GetClass() const
+{
+    return CharacterClass::Priest;
 }

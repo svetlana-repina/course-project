@@ -4,13 +4,13 @@
 #include <iostream>
 #include <algorithm>
 
-Rogue::Rogue(const std::string& name, int maxHealth, std::shared_ptr<Weapon> weapon, int poisonDamage)
-    : BaseCharacter(name, maxHealth, 5, 65, 20, 5, 3, 1.5, 20.0, std::move(weapon)),
+Rogue::Rogue(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int poisonDamage)
+    : BaseCharacter(name, maxHealth, 5, 65, 20, 5, 3, 1.5, 20.0, std::move(weapon), std::move(armor), CharacterClass::Rogue),
     poisonDamage(poisonDamage)
 {
     if (poisonDamage < 0)
     {
-        throw InvalidCharacterParameter("poisonDamage", poisonDamage);
+        throw InvalidParameter("poisonDamage", poisonDamage);
     }
     std::cout << "Создан разбойник: " << GetName() << "\n";
 }
@@ -41,13 +41,13 @@ int Rogue::Attack(BaseCharacter& target)
             throw NotEnoughStamina(GetName(), staminaAttackCost, GetStamina());
         }
 
-        int baseDamage = GetWeapon()->calculateBaseDamage(GetStrength());
+        int baseDamage = GetWeapon()->CalculateBaseDamage(GetStrength());
         int finalDamage = ApplyCrit(baseDamage);
         bool isCrit = (finalDamage > baseDamage);
         int dealtDamage = target.TakeDamage(finalDamage);
         BattleLog::LogAttack(*this, target);
         totalDealtDamage += dealtDamage;
-        GetWeapon()->use();
+        GetWeapon()->Use();
 
         std::cout << GetName() << " атакует " << target.GetName();
         if (isCrit)
@@ -98,12 +98,12 @@ void Rogue::UseSkill(BaseCharacter& target)
 
     for (int i = 0; i < 2; i++)
     {
-        int baseDamage = GetWeapon()->calculateBaseDamage(GetStrength());
+        int baseDamage = GetWeapon()->CalculateBaseDamage(GetStrength());
         int skillDamage = ApplyCrit(baseDamage) + poisonDamage;
         bool isCrit = (skillDamage > baseDamage + poisonDamage);
         int dealtDamage = target.TakeDamage(skillDamage);
         BattleLog::LogAttack(*this, target);
-        GetWeapon()->use();
+        GetWeapon()->Use();
         std::cout << GetName() << " использует навык и наносит удар ядовитым оружием " << target.GetName() << " и наносит " << dealtDamage;
         if (isCrit)
         {
@@ -122,4 +122,9 @@ void Rogue::SkipTurn()
 int Rogue::GetPoisonDamage() const
 {
     return poisonDamage;
+}
+
+CharacterClass Rogue::GetClass() const
+{
+    return CharacterClass::Rogue;
 }

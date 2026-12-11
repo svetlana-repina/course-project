@@ -20,14 +20,15 @@ BaseCharacter::BaseCharacter()
     intelligence(3),
     crit(1.0),
     critChance(0.0),
-    weapon(std::make_shared<Weapon>())
+    weapon(std::make_unique<Weapon>()),
+    armor(std::make_unique<Armor>())
 {
     count++;
     std::cout << "Создан персонаж по умолчанию\n";
 }
 
 BaseCharacter::BaseCharacter(const std::string& name, int maxHealth, int strength, int maxStamina, int agility, 
-        int defense, int intelligence, double crit, double critChance, std::shared_ptr<Weapon> weapon)
+        int defense, int intelligence, double crit, double critChance, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, CharacterClass ownerClass)
     : name(name), 
     health(maxHealth), 
     maxHealth(maxHealth),
@@ -39,39 +40,48 @@ BaseCharacter::BaseCharacter(const std::string& name, int maxHealth, int strengt
     intelligence(intelligence),
     crit(crit),
     critChance(critChance),
-    weapon(weapon ? std::move(weapon) : std::make_shared<Weapon>())
+    weapon(std::move(weapon)),
+    armor(std::move(armor))
 {
     if (maxHealth <= 0)
     {
-        throw InvalidCharacterParameter("maxHealth", maxHealth);
+        throw InvalidParameter("maxHealth", maxHealth);
     }
     if (strength < 0)
     {
-        throw InvalidCharacterParameter("strength", strength);
+        throw InvalidParameter("strength", strength);
     }
     if (maxStamina <= 0)
     {
-        throw InvalidCharacterParameter("maxStamina", maxStamina);
+        throw InvalidParameter("maxStamina", maxStamina);
     }
     if (agility < 0)
     {
-        throw InvalidCharacterParameter("agility", agility);
+        throw InvalidParameter("agility", agility);
     }
     if (defense < 0)
     {
-        throw InvalidCharacterParameter("defense", defense);
+        throw InvalidParameter("defense", defense);
     }
     if (intelligence < 0)
     {
-        throw InvalidCharacterParameter("intelligence", intelligence);
+        throw InvalidParameter("intelligence", intelligence);
     }
     if (crit < 1.0)
     {
-        throw InvalidCharacterParameter("crit", crit);
+        throw InvalidParameter("crit", crit);
     }
     if (critChance < 0.0 || critChance > 100.0)
     {
-        throw InvalidCharacterParameter("critChance", critChance);
+        throw InvalidParameter("critChance", critChance);
+    }
+    if (this->weapon && !this->weapon->IsAllowedFor(ownerClass))
+    {
+        throw InvalidEquipment(this->weapon->GetName(), ownerClass);
+    }
+    if (this->armor && !this->armor->IsAllowedFor(ownerClass))
+    {
+        throw InvalidEquipment(this->armor->GetName(), ownerClass);
     }
     count++;
     std::cout << "Создан персонаж: " << this->name << "\n";
@@ -83,11 +93,20 @@ BaseCharacter::BaseCharacter(const BaseCharacter& other)
 {
     if (other.weapon) 
     {
-        weapon = std::make_shared<Weapon>(*other.weapon);
+        weapon = std::make_unique<Weapon>(*other.weapon);
     } 
     else 
     {
         weapon = nullptr;
+    }
+
+    if (other.armor) 
+    {
+        armor = std::make_unique<Armor>(*other.armor);
+    } 
+    else 
+    {
+        armor = nullptr;
     }
 
     count++;
@@ -95,8 +114,9 @@ BaseCharacter::BaseCharacter(const BaseCharacter& other)
 }
 
 BaseCharacter::BaseCharacter(BaseCharacter&& other) noexcept
-    : name(std::move(other.name)), health(other.health), maxHealth(other.maxHealth), strength(other.strength), stamina(other.stamina), maxStamina(other.maxStamina), 
-    agility(other.agility), defense(other.defense), intelligence(other.intelligence), crit(other.crit), critChance(other.critChance), weapon(std::move(other.weapon))
+    : name(std::move(other.name)), health(other.health), maxHealth(other.maxHealth), strength(other.strength), 
+    stamina(other.stamina), maxStamina(other.maxStamina), agility(other.agility), defense(other.defense), 
+    intelligence(other.intelligence), crit(other.crit), critChance(other.critChance), weapon(std::move(other.weapon)), armor(std::move(other.armor))
 {
     std::cout << "Перемещение: " << name << "\n";
 }
@@ -122,12 +142,22 @@ BaseCharacter& BaseCharacter::operator=(const BaseCharacter& other)
 
     if (other.weapon) 
     {
-        weapon = std::make_shared<Weapon>(*other.weapon);
+        weapon = std::make_unique<Weapon>(*other.weapon);
     } 
     else 
     {
         weapon = nullptr;
     }
+
+    if (other.armor) 
+    {
+        armor = std::make_unique<Armor>(*other.armor);
+    } 
+    else 
+    {
+        armor = nullptr;
+    }
+
     std::cout << "Глубокое присваивание: " << name << "\n";
     return *this;
 }
@@ -151,6 +181,7 @@ BaseCharacter& BaseCharacter::operator=(BaseCharacter&& other) noexcept
     crit = other.crit;
     critChance = other.critChance;
     weapon = std::move(other.weapon);
+    armor = std::move(other.armor);
 
     std::cout << "Присваивание перемещением: " << name << "\n";
     return *this;
@@ -219,7 +250,7 @@ double BaseCharacter::GetTotalCrit() const
     {
         return crit;
     }
-    return crit + weapon->getBonusCrit();
+    return crit + weapon->GetBonusCrit();
 }
 
 double BaseCharacter::GetTotalCritChance() const
@@ -228,13 +259,28 @@ double BaseCharacter::GetTotalCritChance() const
     {
         return critChance;
     }
-    double total = critChance + weapon->getBonusCritChance();
+    double total = critChance + weapon->GetBonusCritChance();
     return total > 100.0 ? 100.0 : total;
 }
 
-std::shared_ptr<Weapon> BaseCharacter::GetWeapon() const
+Weapon* BaseCharacter::GetWeapon()
 {
-    return weapon;
+    return weapon.get();
+}
+
+Armor* BaseCharacter::GetArmor()
+{
+    return armor.get();
+}
+
+const Weapon* BaseCharacter::GetWeapon() const
+{
+    return weapon.get();
+}
+
+const Armor* BaseCharacter::GetArmor() const
+{
+    return armor.get();
 }
 
 std::string BaseCharacter::GetKind() const
@@ -248,6 +294,12 @@ int BaseCharacter::TakeDamage(int amount)
     {
         std::cout << "Ошибка! Урон не может быть отрицательным.\n";
         return 0;
+    }
+
+    if (armor && !armor->IsBroken())
+    {
+        amount = armor->ReduceDamage(amount);
+        armor->Use();
     }
 
     double dodgeChance = agility * 1.5;
@@ -282,8 +334,7 @@ void BaseCharacter::Heal(int amount)
 {
     if (!IsAlive())
     {
-        std::cout << "Мёртвого персонажа нельзя вылечить\n";
-        return;
+        throw CharacterIsDead(name);
     }
 
     if (amount <= 0)
@@ -340,4 +391,9 @@ int BaseCharacter::ApplyCrit(int baseDamage) const
     {
         return baseDamage;
     }
+}
+
+std::ostream& operator<<(std::ostream& out, const BaseCharacter& character)
+{
+    return out << character.Describe();
 }

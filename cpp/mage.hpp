@@ -11,7 +11,7 @@ private:
     static constexpr int manaSkillCost = 20;
 
 public:
-    Mage(const std::string& name, int maxHealth, std::shared_ptr<Weapon> weapon, int maxMana);
+    Mage(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana);
     ~Mage() noexcept override;
 
     [[nodiscard]] int Attack(BaseCharacter& target) override;
@@ -19,6 +19,7 @@ public:
     [[nodiscard]] std::string Describe() const override;
     void UseSkill(BaseCharacter& target) override;
     void SkipTurn() override;
+    [[nodiscard]] CharacterClass GetClass() const override;
 
     bool SpendMana(int amount) override;
     void RestoreMana(int amount) override;

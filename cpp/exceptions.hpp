@@ -1,4 +1,5 @@
 #pragma once
+#include "character_class.hpp"
 #include <stdexcept>
 #include <string>
 
@@ -18,15 +19,15 @@ public:
     {}
 };
 
-class InvalidCharacterParameter : public std::invalid_argument
+class InvalidParameter : public std::invalid_argument
 {
 public:
-    InvalidCharacterParameter(const std::string& field, int value)
-        : std::invalid_argument("Недопустимое значение в параметре персонажа(" + field + "): " + std::to_string(value))
+    InvalidParameter(const std::string& field, int value)
+        : std::invalid_argument("Недопустимое значение в параметре(" + field + "): " + std::to_string(value))
     {}
 
-    InvalidCharacterParameter(const std::string& field, double value)
-        : std::invalid_argument("Недопустимое значение в параметре персонажа(" + field + "): " + std::to_string(value))
+    InvalidParameter(const std::string& field, double value)
+        : std::invalid_argument("Недопустимое значение в параметре(" + field + "): " + std::to_string(value))
     {}
 };
 
@@ -35,5 +36,13 @@ class CharacterIsDead : public std::logic_error
 public:
     explicit CharacterIsDead(const std::string& name)
         : std::logic_error(name + " уже мёртв")
+    {}
+};
+
+class InvalidEquipment : public std::logic_error
+{
+public:
+    InvalidEquipment(const std::string& itemName, CharacterClass c)
+        : std::logic_error("Снаряжение " + itemName + " не подходит классу " + ToString(c))
     {}
 };

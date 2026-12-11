@@ -1,6 +1,7 @@
 #include "weapon.hpp"
 #include "exceptions.hpp"
 #include <iostream>
+#include <utility>
 
 Weapon::Weapon()
     : name("Кулак"), 
@@ -9,35 +10,45 @@ Weapon::Weapon()
     durability(100), 
     maxDurability(100), 
     bonusCrit(0.0), 
-    bonusCritChance(0.0)
+    bonusCritChance(0.0),
+    allowedClasses{ CharacterClass::Warrior, 
+                    CharacterClass::Mage,
+                    CharacterClass::Priest, 
+                    CharacterClass::Rogue }
 {
     std::cout << "Создано оружие по умолчанию: " << name << "\n";
 }
 
-Weapon::Weapon(const std::string& name, int damage, DamageType damageType, int maxDurability, double bonusCrit, double bonusCritChance)
+Weapon::Weapon(const std::string& name, int damage, DamageType damageType, int maxDurability, 
+    double bonusCrit, double bonusCritChance, std::vector<CharacterClass> allowedClasses)
     : name(name), 
     damage(damage), 
     damageType(damageType), 
     durability(maxDurability), 
     maxDurability(maxDurability), 
     bonusCrit(bonusCrit), 
-    bonusCritChance(bonusCritChance)
+    bonusCritChance(bonusCritChance),
+    allowedClasses(std::move(allowedClasses))
 {
     if (damage <= 0)
     {
-        throw InvalidCharacterParameter("damage", damage);
+        throw InvalidParameter("damage", damage);
     }
     if (maxDurability <= 0 || maxDurability > 100)
     {
-        throw InvalidCharacterParameter("maxDurability", maxDurability);
+        throw InvalidParameter("maxDurability", maxDurability);
     }
     if (bonusCrit < 0.0)
     {
-        throw InvalidCharacterParameter("bonusCrit", bonusCrit);
+        throw InvalidParameter("bonusCrit", bonusCrit);
     }
     if (bonusCritChance < 0.0)
     {
-        throw InvalidCharacterParameter("bonusCritChance", bonusCritChance);
+        throw InvalidParameter("bonusCritChance", bonusCritChance);
+    }
+    if (this->allowedClasses.empty())
+    {
+        throw std::invalid_argument("Список допустимых классов не может быть пустым");
     }
     std::cout << "Создано оружие: " << name << "\n";
 }
@@ -47,37 +58,42 @@ Weapon::~Weapon() noexcept
     std::cout << "Оружие уничтожено: " << name << "\n";
 }
 
-std::string Weapon::getName() const 
+std::string Weapon::GetName() const 
 {
     return name;
 }
 
-int Weapon::getDamage() const 
+int Weapon::GetDamage() const 
 {
     return damage;
 }
 
-DamageType Weapon::getDamageType() const 
+DamageType Weapon::GetDamageType() const 
 {
     return damageType;
 }
 
-int Weapon::getDurability() const 
+int Weapon::GetDurability() const 
 {
     return durability;
 }
 
-double Weapon::getBonusCrit() const 
+double Weapon::GetBonusCrit() const 
 {
     return bonusCrit;
 }
 
-double Weapon::getBonusCritChance() const 
+double Weapon::GetBonusCritChance() const 
 {
     return bonusCritChance;
 }
 
-std::string Weapon::damageTypeToString() const
+const std::vector<CharacterClass>& Weapon::GetAllowedClasses() const
+{
+    return allowedClasses;
+}
+
+std::string Weapon::DamageTypeToString() const
 {
     switch(damageType)
     {
@@ -87,16 +103,16 @@ std::string Weapon::damageTypeToString() const
     return "неизвестный";
 }
 
-int Weapon::calculateBaseDamage(int strength) const 
+int Weapon::CalculateBaseDamage(int strength) const 
 {
-    if (isBroken()) 
+    if (IsBroken()) 
     {
         return 1;
     }
     return damage + strength;
 }
 
-bool Weapon::use()
+bool Weapon::Use()
 {
     if (durability > 0) 
     {
@@ -110,17 +126,34 @@ bool Weapon::use()
     }
 }
 
-bool Weapon::isBroken() const
+bool Weapon::IsBroken() const
 {
     return durability <= 0;
 }
 
-void Weapon::printInfo() const
+bool Weapon::IsAllowedFor(CharacterClass c) const
 {
-    std::cout << "Оружие:             " << name << "\n" 
-              << "Урон:               " << damage << "\n" 
-              << "Тип урона:          " << damageTypeToString() << "\n"
-              << "Прочность:          " << durability << " из " << maxDurability << "\n" 
-              << "Бонус к крит урону: " << bonusCrit << "\n"
-              << "Бонус к крит шансу: " << bonusCritChance << "\n";
+    for (CharacterClass allowed : allowedClasses)
+    {
+        if (allowed == c)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Weapon::operator==(const Weapon& other) const
+{
+    return name == other.name && damageType == other.damageType;
+}
+        
+std::ostream& operator<<(std::ostream& out, const Weapon& weapon)
+{
+    return out << "Оружие " << weapon.name << "\n"
+               << "Урон:               " << weapon.damage << "\n" 
+               << "Тип урона:          " << weapon.DamageTypeToString() << "\n"
+               << "Прочность:          " << weapon.durability << " из " << weapon.maxDurability << "\n" 
+               << "Бонус к крит урону: " << weapon.bonusCrit << "\n"
+               << "Бонус к крит шансу: " << weapon.bonusCritChance << "\n";
 }

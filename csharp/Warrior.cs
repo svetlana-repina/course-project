@@ -12,8 +12,8 @@ namespace RpgBattleSystem
 
         public int Rage { get; private set; }
 
-        public Warrior(string name, int maxHealth, Weapon weapon, int rage)
-            : base(name, maxHealth, 10, 50, 5, 10, 3, 1.2, 15.0, weapon)
+        public Warrior(string name, int maxHealth, Weapon weapon, Armor armor, int rage)
+            : base(name, maxHealth, 10, 50, 5, 10, 3, 1.2, 15.0, weapon, armor, CharacterClass.Warrior)
         {
             if (rage < 0)
             {

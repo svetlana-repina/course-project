@@ -33,4 +33,11 @@ namespace RpgBattleSystem
             : base($"{name} уже мёртв")
         {}
     }
+
+    public class InvalidEquipment : Exception
+    {
+        public InvalidEquipment(string itemName, CharacterClass c)
+            : base($"Снаряжение {itemName} не подходит классу {c.ClassToString()}")
+        {}
+    }
 }

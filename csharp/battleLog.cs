@@ -3,18 +3,33 @@ using System.Collections.Generic;
 
 namespace RpgBattleSystem
 {
+    public abstract record LogEntry;
+    public record AttackEvent(string Attacker, string Target, int Damage, bool IsCrit) : LogEntry;
+    public record HealEvent(string Healer, int Amount) : LogEntry;
+    public record StatusEvent(string Message) : LogEntry;
+
     public class BattleLog : IDisposable
     {
-        public static string _title;
-        private static List<string> _entries = new List<string>();
+        public static string _title = "Бой";
+        private static List<LogEntry> _entries = new List<LogEntry>();
+        private static SortedDictionary<string, int> _totalDamageByFighter = new SortedDictionary<string, int>();
         private static bool _disposed;
 
         public  BattleLog(string title)
         {
             _title = title;
-            _entries = new List<string>();
+            _entries = new List<LogEntry>();
+            _totalDamageByFighter = new SortedDictionary<string, int>();
             _disposed = false;
             Console.WriteLine($"Журнал {_title} открыт");
+        }
+
+        public static void SetTitle(string title)
+        {
+            _title = title;
+            _entries.Clear();
+            _totalDamageByFighter.Clear();
+            _disposed = false;
         }
 
         public static void Log(string message)
@@ -25,23 +40,46 @@ namespace RpgBattleSystem
                 return;
             }
 
-            _entries.Add(message);
+            _entries.Add(new StatusEvent(message));
         }
 
-        public static void LogAttack(BaseCharacter attacker, BaseCharacter target)
+        public static void LogAttack(BaseCharacter attacker, BaseCharacter target, int damage = 0, bool isCrit = false)
         {
-            _entries.Add($"{attacker.Name} атакует {target.Name}");
-        }
-
-        public static void LogResult(BaseCharacter winner)
-        {
-            if (winner != null)
+            if (_disposed)
             {
-                _entries.Add($"Победитель: {winner.Name}");
+                return;
+            }
+
+            _entries.Add(new AttackEvent(attacker.Name, target.Name, damage, isCrit));
+            if (_totalDamageByFighter.ContainsKey(attacker.Name))
+            {
+                _totalDamageByFighter[attacker.Name] += damage;
             }
             else
             {
-                _entries.Add("Ничья");
+                _totalDamageByFighter[attacker.Name] = damage;
+            }
+        }
+
+        public static void LogHeal(BaseCharacter healer, int amount)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _entries.Add(new HealEvent(healer.Name, amount));
+        }
+
+        public static void LogResult(BaseCharacter? winner)
+        {
+            if (winner != null)
+            {
+                _entries.Add(new StatusEvent($"Победитель: {winner.Name}"));
+            }
+            else
+            {
+                _entries.Add(new StatusEvent("Ничья"));
             }
         }
 
@@ -53,9 +91,25 @@ namespace RpgBattleSystem
         public static void PrintBattleLog()
         {
             Console.WriteLine($"\n========== ЖУРНАЛ БОЯ {_title} ==========");
-            foreach (string entry in _entries)
+            foreach (LogEntry entry in _entries)
             {
-                Console.WriteLine($" {entry}");
+                string line = entry switch
+                {
+                    AttackEvent e => $"[Атака] {e.Attacker} -> {e.Target}: {e.Damage} урона{(e.IsCrit ? " (КРИТ!)" : "")}",
+                    HealEvent e   => $"[Лечение] {e.Healer} восстановил {e.Amount} HP",
+                    StatusEvent e => $"[Событие] {e.Message}",
+                    _             => throw new ArgumentOutOfRangeException(nameof(entry))
+                };
+                Console.WriteLine($" {line}");
+            }
+
+            if (_totalDamageByFighter.Count > 0)
+            {
+                Console.WriteLine("--- Статистика урона: ---");
+                foreach (var (name, dmg) in _totalDamageByFighter)
+                {
+                    Console.WriteLine($"  {name}: {dmg}");
+                }
             }
             Console.WriteLine("========================================");
         }

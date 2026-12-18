@@ -10,7 +10,15 @@ namespace RpgBattleSystem
         public int PoisonDamage { get; }
 
         public Rogue(string name, int maxHealth, Weapon weapon, Armor armor, int poisonDamage)
-            : base(name, maxHealth, 5, 65, 20, 5, 3, 1.5, 20.0, weapon, armor, CharacterClass.Rogue)
+            : base(name, maxHealth, 
+            CharacterClass.Rogue.GetBaseStats().Strength,
+            CharacterClass.Rogue.GetBaseStats().MaxStamina,
+            CharacterClass.Rogue.GetBaseStats().Agility,
+            CharacterClass.Rogue.GetBaseStats().Defense,
+            CharacterClass.Rogue.GetBaseStats().Intelligence,
+            CharacterClass.Rogue.GetBaseStats().Crit,
+            CharacterClass.Rogue.GetBaseStats().CritChance, 
+            weapon, armor, CharacterClass.Rogue)
         {
             if (poisonDamage < 0)
             {
@@ -52,7 +60,7 @@ namespace RpgBattleSystem
                 int finalDamage = ApplyCrit(baseDamage);
                 bool isCrit = (finalDamage > baseDamage);
                 int dealtDamage = target.TakeDamage(finalDamage);
-                BattleLog.LogAttack(this, target);
+                BattleLog.LogAttack(this, target, dealtDamage, isCrit);
                 totalDealtDamage += dealtDamage;
                 Weapon.Use();
 
@@ -92,7 +100,7 @@ namespace RpgBattleSystem
                 int skillDamage = ApplyCrit(baseDamage) + PoisonDamage;
                 bool isCrit = (skillDamage > baseDamage + PoisonDamage);
                 int dealtDamage = target.TakeDamage(skillDamage);
-                BattleLog.LogAttack(this, target);
+                BattleLog.LogAttack(this, target, dealtDamage, isCrit);
                 Weapon.Use();
 
                 Console.Write($"{Name} использует навык и наносит удар ядовитым оружием {target.Name} и наносит {dealtDamage}");

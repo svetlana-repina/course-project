@@ -9,6 +9,7 @@ namespace RpgBattleSystem
         private int _turnCount;
         private IActionChooser _chooser1;
         private IActionChooser _chooser2;
+        public Func<BaseCharacter, ActionType>? BotTactic { get; set; }
 
         public Battle()
         {
@@ -101,8 +102,20 @@ namespace RpgBattleSystem
 
             BaseCharacter actor = (_turnCount % 2 == 1) ? _fighter1 : _fighter2;
             BaseCharacter target = (_turnCount % 2 == 1) ? _fighter2 : _fighter1;
-            IActionChooser chooser = (_turnCount % 2 == 1) ? _chooser1 : _chooser2;
-            ActionType action = chooser.ChooseAction(actor);
+
+            ActionType action;
+            if (_turnCount % 2 == 1)
+            {
+                action = _chooser1.ChooseAction(actor);
+            }
+            else if (BotTactic != null)
+            {
+                action = BotTactic(actor);
+            }
+            else
+            {
+                action = _chooser2.ChooseAction(actor);
+            }
 
             try
             {
@@ -161,5 +174,7 @@ namespace RpgBattleSystem
             str += "===============================================";
             return str;
         }
+
+        public bool IsEarlyTurn(int maxEarlyTurn) => _turnCount <= maxEarlyTurn;
     }
 }

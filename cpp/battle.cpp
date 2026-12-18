@@ -1,5 +1,7 @@
 #include "battle.hpp"
 #include "exceptions.hpp"
+#include <algorithm>
+#include <array>
 #include <iostream>
 #include <utility>
 
@@ -51,6 +53,11 @@ void Battle::setChoosers(std::unique_ptr<IActionChooser> c1, std::unique_ptr<IAc
     if (c2) chooser2 = std::move(c2);
 }
 
+void Battle::setBotTactic(std::function<ActionType(const BaseCharacter&)> tactic)
+{
+    botTactic = std::move(tactic);
+}
+
 std::shared_ptr<BaseCharacter> Battle::getWinner() const
 {
     auto f1 = fighter1.lock();
@@ -95,6 +102,15 @@ int Battle::getTurnCount() const
     return turnCount;
 }
 
+bool Battle::IsEarlyTurn(int maxEarlyTurn) const
+{
+    std::array<int, 1> current{ turnCount };
+    return std::ranges::any_of(current, [this, maxEarlyTurn](int)
+    {
+        return this->turnCount <= maxEarlyTurn;
+    });
+}
+
 void Battle::performTurn()
 {
     if (isFinished()) 
@@ -110,8 +126,20 @@ void Battle::performTurn()
     std::cout << "-------- Ход " << turnCount << " --------\n";
     auto actor = (turnCount % 2 == 1) ? f1 : f2;
     auto target = (turnCount % 2 == 1) ? f2 : f1;
-    IActionChooser* chooser = (turnCount % 2 == 1) ? chooser1.get() : chooser2.get();
-    const ActionType action = chooser->ChooseAction(*actor);
+
+    ActionType action = ActionType::Attack;
+    if (turnCount % 2 == 1)
+    {
+        action = chooser1->ChooseAction(*actor);
+    }
+    else if (botTactic)
+    {
+        action = botTactic(*actor);
+    }
+    else
+    {
+        action = chooser2->ChooseAction(*actor);
+    }
 
     try
     {

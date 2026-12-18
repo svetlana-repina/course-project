@@ -5,7 +5,17 @@
 #include <algorithm>
 
 Priest::Priest(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana)
-    :BaseCharacter(name, maxHealth, 3, 10, 10, 5, 15, 1.75, 15.0, std::move(weapon), std::move(armor), CharacterClass::Priest), 
+    : BaseCharacter(name, maxHealth, 
+    GetBaseStats(CharacterClass::Priest).strength,
+    GetBaseStats(CharacterClass::Priest).maxStamina,
+    GetBaseStats(CharacterClass::Priest).agility,
+    GetBaseStats(CharacterClass::Priest).defense,
+    GetBaseStats(CharacterClass::Priest).intelligence,
+    GetBaseStats(CharacterClass::Priest).crit,
+    GetBaseStats(CharacterClass::Priest).critChance, 
+    std::move(weapon), 
+    std::move(armor), 
+    CharacterClass::Priest), 
     mana(maxMana),
     maxMana(maxMana)
 {
@@ -44,7 +54,7 @@ int Priest::Attack(BaseCharacter& target)
     int finalDamage = ApplyCrit(baseDamage);
     bool isCrit = (finalDamage > baseDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
-    BattleLog::LogAttack(*this, target);
+    BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
     GetWeapon()->Use();
 
     std::cout << GetName() << " атакует " << target.GetName();
@@ -93,6 +103,7 @@ void Priest::UseSkill(BaseCharacter& target)
     int healAmount = GetIntelligence();
     std::cout << GetName() << " использует навык\n";
     Heal(healAmount);
+    BattleLog::LogHeal(*this, healAmount);
 }
 
 void Priest::SkipTurn()

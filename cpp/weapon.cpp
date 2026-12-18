@@ -2,6 +2,7 @@
 #include "exceptions.hpp"
 #include <iostream>
 #include <utility>
+#include <algorithm>
 
 Weapon::Weapon()
     : name("Кулак"), 
@@ -133,14 +134,7 @@ bool Weapon::IsBroken() const
 
 bool Weapon::IsAllowedFor(CharacterClass c) const
 {
-    for (CharacterClass allowed : allowedClasses)
-    {
-        if (allowed == c)
-        {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::find(allowedClasses, c) != allowedClasses.end();
 }
 
 bool Weapon::operator==(const Weapon& other) const

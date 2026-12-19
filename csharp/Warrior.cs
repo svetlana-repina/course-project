@@ -13,7 +13,15 @@ namespace RpgBattleSystem
         public int Rage { get; private set; }
 
         public Warrior(string name, int maxHealth, Weapon weapon, Armor armor, int rage)
-            : base(name, maxHealth, 10, 50, 5, 10, 3, 1.2, 15.0, weapon, armor, CharacterClass.Warrior)
+            : base(name, maxHealth, 
+            CharacterClass.Warrior.GetBaseStats().Strength,
+            CharacterClass.Warrior.GetBaseStats().MaxStamina,
+            CharacterClass.Warrior.GetBaseStats().Agility,
+            CharacterClass.Warrior.GetBaseStats().Defense,
+            CharacterClass.Warrior.GetBaseStats().Intelligence,
+            CharacterClass.Warrior.GetBaseStats().Crit,
+            CharacterClass.Warrior.GetBaseStats().CritChance, 
+            weapon, armor, CharacterClass.Warrior)
         {
             if (rage < 0)
             {
@@ -55,7 +63,7 @@ namespace RpgBattleSystem
             int finalDamage = ApplyCrit(baseDamage);
             bool isCrit = (finalDamage > baseDamage);
             int dealtDamage = target.TakeDamage(finalDamage);
-            BattleLog.LogAttack(this, target);
+            BattleLog.LogAttack(this, target, dealtDamage, isCrit);
             Weapon.Use();
 
             Console.Write($"{Name} атакует {target.Name}");
@@ -91,7 +99,7 @@ namespace RpgBattleSystem
             int finalDamage = ApplyCrit(doubleDamage);
             bool isCrit = finalDamage > doubleDamage;
             int dealtDamage = target.TakeDamage(finalDamage);
-            BattleLog.LogAttack(this, target);
+            BattleLog.LogAttack(this, target, dealtDamage, isCrit);
             Weapon.Use();
 
             Console.Write($"{Name} использует навык на {target.Name} и наносит двойной урон ({dealtDamage})");

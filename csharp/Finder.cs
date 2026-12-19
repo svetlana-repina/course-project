@@ -1,28 +1,25 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RpgBattleSystem
 {
     public static class Finder
     {
-        public static BaseCharacter? Find(IReadOnlyList<BaseCharacter> fighters, string name)
+        public static BaseCharacter? Find(IReadOnlyList<BaseCharacter> fighters, string name) => fighters.FirstOrDefault(c => c.Name == name);
+
+        public static BaseCharacter? Find(IReadOnlyList<BaseCharacter> fighters, int index) => index >= 0 && index < fighters.Count ? fighters[index] : null;
+
+        public static void PrintWeaponsForClass(ReadOnlySpan<Weapon> arsenal, CharacterClass heroClass)
         {
-            foreach (var c in fighters)
+            Console.WriteLine($"Оружие для класса ({heroClass.ClassToString()}):");
+            foreach (Weapon weapon in arsenal)
             {
-                if (c.Name == name)
+                if (weapon.IsAllowedFor(heroClass))
                 {
-                    return c;
+                    Console.WriteLine($"  - {weapon.Name} (урон: {weapon.Damage})");
                 }
             }
-            return null;
-        }
-
-        public static BaseCharacter? Find(IReadOnlyList<BaseCharacter> fighters, int index)
-        {
-            if (index < 0 || index >= fighters.Count)
-            {
-                return null;
-            }
-            return fighters[index];
         }
     }
 }

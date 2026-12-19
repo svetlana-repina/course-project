@@ -12,7 +12,15 @@ namespace RpgBattleSystem
         public int MaxMana { get; }
 
         public Mage(string name, int maxHealth, Weapon weapon, Armor armor, int maxMana)
-            : base(name, maxHealth, 3, 10, 10, 5, 25, 2.0, 25.0, weapon, armor, CharacterClass.Mage)
+            : base(name, maxHealth, 
+            CharacterClass.Mage.GetBaseStats().Strength,
+            CharacterClass.Mage.GetBaseStats().MaxStamina,
+            CharacterClass.Mage.GetBaseStats().Agility,
+            CharacterClass.Mage.GetBaseStats().Defense,
+            CharacterClass.Mage.GetBaseStats().Intelligence,
+            CharacterClass.Mage.GetBaseStats().Crit,
+            CharacterClass.Mage.GetBaseStats().CritChance, 
+            weapon, armor, CharacterClass.Mage)
         {
             if (maxMana <= 0)
             {
@@ -53,7 +61,7 @@ namespace RpgBattleSystem
             int finalDamage = ApplyCrit(baseDamage);
             bool isCrit = (finalDamage > baseDamage);
             int dealtDamage = target.TakeDamage(finalDamage);
-            BattleLog.LogAttack(this, target);
+            BattleLog.LogAttack(this, target, dealtDamage, isCrit);
             Weapon.Use();
 
             Console.Write($"{Name} атакует {target.Name}");
@@ -87,8 +95,9 @@ namespace RpgBattleSystem
             SpendMana(ManaSkillCost);
             int skillDamage = Intelligence * 2;
             int finalDamage = ApplyCrit(skillDamage);
+            bool isCrit = (finalDamage > skillDamage);
             int dealtDamage = target.TakeDamage(finalDamage);
-            BattleLog.LogAttack(this, target);
+            BattleLog.LogAttack(this, target, dealtDamage, isCrit);
 
             Console.WriteLine($"{Name} использует навык, бросает огненный шар в {target.Name} и наносит {dealtDamage} урона");
         }

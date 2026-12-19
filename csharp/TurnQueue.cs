@@ -6,7 +6,7 @@ namespace RpgBattleSystem
 {
     public class TurnQueue<T> where T : BaseCharacter
     {
-        private readonly List<T> _fighters = new();
+        private readonly LinkedList<T> _fighters = new();
 
         public void Add(T fighter)
         {
@@ -14,41 +14,56 @@ namespace RpgBattleSystem
             {
                 return;
             }
-            _fighters.Add(fighter);
-            _fighters.Sort((a, b) => b.Agility.CompareTo(a.Agility));
+            _fighters.AddLast(fighter);
+
+            var sorted = _fighters.OrderByDescending(f => f.Agility).ToList();
+            _fighters.Clear();
+            foreach (var item in sorted)
+            {
+                _fighters.AddLast(item);
+            }
         }
 
         public bool IsEmpty() => _fighters.Count == 0;
         public int Size() => _fighters.Count;
 
-        public T? PeekNext() => _fighters.Count == 0 ? null : _fighters[0];
+        public T? PeekNext() => _fighters.First?.Value;
 
         public T? PopNext()
         {
-            if (_fighters.Count == 0)
+            if (_fighters.First is null)
             {
                 return null;
             }
-            var next = _fighters[0];
-            _fighters.RemoveAt(0);
-            _fighters.Add(next);
-            return next;
+            var next = _fighters.First;
+            _fighters.RemoveFirst();
+            _fighters.AddLast(next);
+            return next.Value;
         }
 
         public T? PopUnique()
         {
-            if (_fighters.Count == 0)
+            if (_fighters.First is null)
             {
                 return null;
             }
-            var next = _fighters[0];
-            _fighters.RemoveAt(0);
+            var next = _fighters.First.Value;
+            _fighters.RemoveFirst();
             return next;
         }
 
         public void RemoveDead()
         {
-            _fighters.RemoveAll(f => f is null || !f.IsAlive());
+            var first = _fighters.First;
+            while (first is not null)
+            {
+                var next = first.Next;
+                if (first.Value is null || !first.Value.IsAlive())
+                {
+                    _fighters.Remove(first);
+                }
+                first = next;
+            }
         }
 
         public void AddAllFromQueue<U>(TurnQueue<U> other) where U : T

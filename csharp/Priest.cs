@@ -12,7 +12,15 @@ namespace RpgBattleSystem
         public int MaxMana { get; }
 
         public Priest(string name, int maxHealth, Weapon weapon, Armor armor, int maxMana)
-            : base(name, maxHealth, 3, 10, 10, 5, 15, 1.75, 15.0, weapon, armor, CharacterClass.Priest)
+            : base(name, maxHealth, 
+            CharacterClass.Priest.GetBaseStats().Strength,
+            CharacterClass.Priest.GetBaseStats().MaxStamina,
+            CharacterClass.Priest.GetBaseStats().Agility,
+            CharacterClass.Priest.GetBaseStats().Defense,
+            CharacterClass.Priest.GetBaseStats().Intelligence,
+            CharacterClass.Priest.GetBaseStats().Crit,
+            CharacterClass.Priest.GetBaseStats().CritChance, 
+            weapon, armor, CharacterClass.Priest)
         {
             if (maxMana <= 0)
             {
@@ -54,7 +62,7 @@ namespace RpgBattleSystem
             int finalDamage = ApplyCrit(baseDamage);
             bool isCrit = (finalDamage > baseDamage);
             int dealtDamage = target.TakeDamage(finalDamage);
-            BattleLog.LogAttack(this, target);
+            BattleLog.LogAttack(this, target, dealtDamage, isCrit);
             Weapon.Use();
 
             Console.Write($"{Name} атакует {target.Name}");
@@ -85,6 +93,7 @@ namespace RpgBattleSystem
             int healAmount = Intelligence;
             Console.WriteLine($"{Name} использует навык");
             Heal(healAmount);
+            BattleLog.LogHeal(this, healAmount);
         }
 
         public override void SkipTurn()

@@ -5,7 +5,17 @@
 #include <algorithm>
 
 Warrior::Warrior(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int rage)
-    : BaseCharacter(name, maxHealth, 10, 50, 5, 10, 3, 1.2, 15.0, std::move(weapon), std::move(armor), CharacterClass::Warrior), 
+    : BaseCharacter(name, maxHealth,
+    GetBaseStats(CharacterClass::Warrior).strength,
+    GetBaseStats(CharacterClass::Warrior).maxStamina,
+    GetBaseStats(CharacterClass::Warrior).agility,
+    GetBaseStats(CharacterClass::Warrior).defense,
+    GetBaseStats(CharacterClass::Warrior).intelligence,
+    GetBaseStats(CharacterClass::Warrior).crit,
+    GetBaseStats(CharacterClass::Warrior).critChance, 
+    std::move(weapon), 
+    std::move(armor), 
+    CharacterClass::Warrior), 
     rage(rage)
 {
     if (rage < 0)
@@ -46,7 +56,7 @@ int Warrior::Attack(BaseCharacter& target)
     int finalDamage = ApplyCrit(baseDamage);
     bool isCrit = (finalDamage > baseDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
-    BattleLog::LogAttack(*this, target);
+    BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
     GetWeapon()->Use();
 
     std::cout << GetName() << " атакует " << target.GetName();
@@ -94,7 +104,7 @@ void Warrior::UseSkill(BaseCharacter& target)
     int finalDamage = ApplyCrit(doubleDamage);
     bool isCrit = (finalDamage > doubleDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
-    BattleLog::LogAttack(*this, target);
+    BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
     GetWeapon()->Use();
     std::cout << GetName() << " использует навык на " << target.GetName() << " и наносит двойной урон (" << dealtDamage << ")";
     if (isCrit)

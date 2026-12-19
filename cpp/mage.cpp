@@ -5,8 +5,18 @@
 #include <algorithm>
 #include <cmath>
 
-Mage::Mage(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana)
-    : BaseCharacter(name, maxHealth, 3, 10, 10, 5, 25, 2.0, 25.0, std::move(weapon), std::move(armor), CharacterClass::Mage), 
+Mage::Mage(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana) 
+    : BaseCharacter(name, maxHealth,
+    GetBaseStats(CharacterClass::Mage).strength,
+    GetBaseStats(CharacterClass::Mage).maxStamina,
+    GetBaseStats(CharacterClass::Mage).agility,
+    GetBaseStats(CharacterClass::Mage).defense,
+    GetBaseStats(CharacterClass::Mage).intelligence,
+    GetBaseStats(CharacterClass::Mage).crit,
+    GetBaseStats(CharacterClass::Mage).critChance, 
+    std::move(weapon), 
+    std::move(armor), 
+    CharacterClass::Mage), 
     mana(maxMana), 
     maxMana(maxMana)
 {
@@ -45,7 +55,7 @@ int Mage::Attack(BaseCharacter& target)
     int finalDamage = ApplyCrit(baseDamage);
     bool isCrit = (finalDamage > baseDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
-    BattleLog::LogAttack(*this, target);
+    BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
     GetWeapon()->Use();
 
     std::cout << GetName() << " атакует " << target.GetName();
@@ -91,8 +101,9 @@ void Mage::UseSkill(BaseCharacter& target)
     mana -= manaSkillCost;
     int skillDamage = GetIntelligence() * 2;
     int finalDamage = ApplyCrit(skillDamage);
+    bool isCrit = (finalDamage > skillDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
-    BattleLog::LogAttack(*this, target);
+    BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
     std::cout << GetName() << " использует навык, бросает огненный шар в " << target.GetName() << " и наносит " << dealtDamage << " урона\n";
 }
 

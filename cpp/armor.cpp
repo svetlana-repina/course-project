@@ -4,6 +4,7 @@
 #include <ostream>
 #include <stdexcept>
 #include <utility>
+#include <algorithm>
 
 Armor::Armor()
     : name("Роба"),
@@ -82,14 +83,7 @@ const std::vector<CharacterClass>& Armor::GetAllowedClasses() const
 
 bool Armor::IsAllowedFor(CharacterClass c) const
 {
-    for (CharacterClass allowed : allowedClasses)
-    {
-        if (allowed == c)
-        {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::find(allowedClasses, c) != allowedClasses.end();
 }
 
 bool Armor::IsBroken() const

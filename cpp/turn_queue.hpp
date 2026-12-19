@@ -1,17 +1,16 @@
 #pragma once
 #include "base_character.hpp"
-#include <algorithm>
+#include <list>
 #include <concepts>
 #include <memory>
 #include <utility>
-#include <vector>
 
 template <typename T>
 requires(std::derived_from<T, BaseCharacter> || std::same_as<T, BaseCharacter>)
 class TurnQueue
 {
 private:
-     std::vector<std::unique_ptr<T>> fighters;
+     std::list<std::unique_ptr<T>> fighters;
 
 public:
     void Add(std::unique_ptr<T> fighter)
@@ -22,8 +21,7 @@ public:
         }
 
         fighters.push_back(std::move(fighter));
-        std::sort(fighters.begin(), fighters.end(),
-        [](const auto& a, const auto& b)
+        fighters.sort([](const auto& a, const auto& b)
         {
             return a->GetAgility() > b->GetAgility();
         });
@@ -51,7 +49,7 @@ public:
             return nullptr;
         }
         auto next = std::move(fighters.front());
-        fighters.erase(fighters.begin());
+        fighters.pop_front();
         T* fighter = next.get();
         fighters.push_back(std::move(next));
         return fighter;
@@ -73,7 +71,7 @@ public:
             return nullptr;
         }
         auto next = std::move(fighters.front());
-        fighters.erase(fighters.begin());
+        fighters.pop_front();
         return next;
     }
 

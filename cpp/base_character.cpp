@@ -24,7 +24,6 @@ BaseCharacter::BaseCharacter()
     armor(std::make_unique<Armor>())
 {
     count++;
-    std::cout << "Создан персонаж по умолчанию\n";
 }
 
 BaseCharacter::BaseCharacter(const std::string& name, int maxHealth, int strength, int maxStamina, int agility, 
@@ -84,7 +83,6 @@ BaseCharacter::BaseCharacter(const std::string& name, int maxHealth, int strengt
         throw InvalidEquipment(this->armor->GetName(), ownerClass);
     }
     count++;
-    std::cout << "Создан персонаж: " << this->name << "\n";
 }
 
 BaseCharacter::BaseCharacter(const BaseCharacter& other)
@@ -110,16 +108,13 @@ BaseCharacter::BaseCharacter(const BaseCharacter& other)
     }
 
     count++;
-    std::cout << "Создана глубокая копия: " << name << "\n";
 }
 
 BaseCharacter::BaseCharacter(BaseCharacter&& other) noexcept
     : name(std::move(other.name)), health(other.health), maxHealth(other.maxHealth), strength(other.strength), 
     stamina(other.stamina), maxStamina(other.maxStamina), agility(other.agility), defense(other.defense), 
     intelligence(other.intelligence), crit(other.crit), critChance(other.critChance), weapon(std::move(other.weapon)), armor(std::move(other.armor))
-{
-    std::cout << "Перемещение: " << name << "\n";
-}
+{}
 
 BaseCharacter& BaseCharacter::operator=(const BaseCharacter& other)
 {
@@ -157,8 +152,6 @@ BaseCharacter& BaseCharacter::operator=(const BaseCharacter& other)
     {
         armor = nullptr;
     }
-
-    std::cout << "Глубокое присваивание: " << name << "\n";
     return *this;
 }
 
@@ -182,22 +175,20 @@ BaseCharacter& BaseCharacter::operator=(BaseCharacter&& other) noexcept
     critChance = other.critChance;
     weapon = std::move(other.weapon);
     armor = std::move(other.armor);
-
-    std::cout << "Присваивание перемещением: " << name << "\n";
     return *this;
 }
 
 BaseCharacter::~BaseCharacter() noexcept
 {
     count--;
-    std::cout << "Персонаж уничтожен: " << name << "\n";
 }
 
 std::string BaseCharacter::Describe() const
 {
-    return name + "\nЗдоровье:                " + std::to_string(health) + "/" + std::to_string(maxHealth) 
+    return name + " [" + ToString(GetClass()) + "]" 
+                + "\nЗдоровье:                " + std::to_string(health) + "/" + std::to_string(maxHealth) 
                 + "\nВыносливость:            " + std::to_string(stamina) + "/" + std::to_string(maxStamina)
-                + "\nЛовкость:                " + std::to_string(agility)
+                + "\nЛовкость:                " + std::to_string(GetEffectiveAgility()) + " (базовая: " + std::to_string(agility) + ")"
                 + "\nЗащита:                  " + std::to_string(defense)
                 + "\nИнтеллект:               " + std::to_string(intelligence)
                 + "\nКритический урон:       x" + std::to_string(GetTotalCrit())
@@ -232,6 +223,12 @@ int BaseCharacter::GetStamina() const
 int BaseCharacter::GetAgility() const
 {
     return agility;
+}
+
+int BaseCharacter::GetEffectiveAgility() const
+{
+    int penalty = (armor && !armor->IsBroken()) ? armor->GetAgilityPenalty() : 0;
+    return std::max(0, agility - penalty);
 }
 
 int BaseCharacter::GetDefense() const
@@ -288,7 +285,7 @@ std::string BaseCharacter::GetKind() const
     return "персонаж";
 }
 
-int BaseCharacter::TakeDamage(int amount)
+int BaseCharacter::TakeDamage(int amount, bool silentDodge)
 {
     if (amount < 0) 
     {
@@ -302,7 +299,7 @@ int BaseCharacter::TakeDamage(int amount)
         armor->Use();
     }
 
-    double dodgeChance = agility * 1.5;
+    double dodgeChance = GetEffectiveAgility() * 1.5;
     if (dodgeChance > 50.0)
     {
         dodgeChance = 50.0;
@@ -312,7 +309,10 @@ int BaseCharacter::TakeDamage(int amount)
     double rand_num = dist(gen);
     if (rand_num < dodgeChance)
     {
-        std::cout << name << " уклоняется от атаки!\n";
+        if (!silentDodge)
+        {
+            std::cout << name << " уклоняется от атаки!\n";
+        }
         return 0;
     }
 

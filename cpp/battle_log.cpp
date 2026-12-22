@@ -1,6 +1,7 @@
 #include "battle_log.hpp"
 #include <iostream>
 #include <variant>
+#include <fstream>
 
 namespace
 {
@@ -87,4 +88,45 @@ void BattleLog::PrintBattleLog()
         }
     }
     std::cout << "========================================\n";
+}
+
+bool BattleLog::SaveToFile(const std::string& filename)
+{
+    std::ofstream out(filename);
+    if (!out.is_open())
+    {
+        return false;
+    }
+
+    out << "========== ЖУРНАЛ БОЯ: " << title << " ==========\n";
+    for (const auto& entry : entries)
+    {
+        std::visit(Overloaded{
+            [&out](const AttackEvent& e)
+            {
+                out << "[Атака] " << e.attacker << " -> " << e.target
+                    << ": " << e.damage << " урона"
+                    << (e.isCrit ? " (КРИТ!)" : "") << "\n";
+            },
+            [&out](const HealEvent& e)
+            {
+                out << "[Лечение] " << e.healer << " восстановил " << e.amount << " HP\n";
+            },
+            [&out](const StatusEvent& e)
+            {
+                out << "[Событие] " << e.message << "\n";
+            }
+        }, entry);
+    }
+
+    if (!totalDamageByFighter.empty())
+    {
+        out << "--- Статистика урона: ---\n";
+        for (const auto& [name, dmg] : totalDamageByFighter)
+        {
+            out << "  " << name << ": " << dmg << "\n";
+        }
+    }
+    out << "========================================\n";
+    return true;
 }

@@ -8,7 +8,7 @@ private:
     int mana;
     int maxMana;
     static constexpr int manaAttackCost = 5;
-    static constexpr int manaSkillCost = 15;
+    static constexpr int manaSkillCost = 10;
 
 public:
     Priest(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana);

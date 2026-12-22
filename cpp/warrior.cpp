@@ -26,13 +26,10 @@ Warrior::Warrior(const std::string& name, int maxHealth, std::unique_ptr<Weapon>
     {
         throw InvalidParameter("rage", rage);
     }
-    std::cout << "Создан воин: " << name << "\n";
 }
 
 Warrior::~Warrior() noexcept
-{
-    std::cout << "Воин уничтожен: " << GetName() << "\n";
-}
+{}
 
 int Warrior::Attack(BaseCharacter& target)
 {

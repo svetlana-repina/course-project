@@ -1,29 +1,34 @@
 #pragma once
 #include "base_character.hpp"
-#include <list>
 #include <concepts>
+#include <list>
 #include <memory>
-#include <utility>
 
 template <typename T>
 requires(std::derived_from<T, BaseCharacter> || std::same_as<T, BaseCharacter>)
 class TurnQueue
 {
 private:
-     std::list<std::unique_ptr<T>> fighters;
+    std::list<std::weak_ptr<T>> fighters;
 
 public:
-    void Add(std::unique_ptr<T> fighter)
+    void Add(std::weak_ptr<T> fighter)
     {
-        if (!fighter)
+        if (fighter.expired())
         {
             return;
         }
 
-        fighters.push_back(std::move(fighter));
+        fighters.push_back(fighter);
         fighters.sort([](const auto& a, const auto& b)
         {
-            return a->GetAgility() > b->GetAgility();
+            auto pa = a.lock();
+            auto pb = b.lock();
+            if (!pa || !pb)
+            {
+                return false;
+            }
+            return pa->GetEffectiveAgility() > pb->GetEffectiveAgility();
         });
     }
 
@@ -37,51 +42,35 @@ public:
         return fighters.size();
     }
 
-    [[nodiscard]] T* PeekNext() const
+    [[nodiscard]] std::shared_ptr<T> PeekNext() const
     {
-        return fighters.empty() ? nullptr : fighters.front().get();
+        return fighters.empty() ? nullptr : fighters.front().lock();
     }
 
-    T* PopNext()
+    std::shared_ptr<T> PopNext()
     {
         if (fighters.empty())
         {
             return nullptr;
         }
-        auto next = std::move(fighters.front());
+        auto next = fighters.front();
         fighters.pop_front();
-        T* fighter = next.get();
-        fighters.push_back(std::move(next));
-        return fighter;
+        fighters.push_back(next);
+        return next.lock();
     }
 
     void RemoveDead()
     {
-        std::erase_if(fighters, 
+        std::erase_if(fighters,
             [](const auto& f)
             {
-                return !f || !f->IsAlive();
+                auto pf = f.lock();
+                return !pf || !pf->IsAlive();
             });
     }
 
-    [[nodiscard]] std::unique_ptr<T> PopUnique()
+    void Clear()
     {
-        if (fighters.empty()) 
-        {
-            return nullptr;
-        }
-        auto next = std::move(fighters.front());
-        fighters.pop_front();
-        return next;
-    }
-
-    template <typename U>
-    requires(std::derived_from<U, BaseCharacter> || std::same_as<U, BaseCharacter>) && std::convertible_to<std::unique_ptr<U>, std::unique_ptr<T>>
-    void AddAllFromQueue(TurnQueue<U>& other)
-    {
-        while(!other.IsEmpty())
-        {
-            Add(other.PopUnique());
-        }
+        fighters.clear();
     }
 };

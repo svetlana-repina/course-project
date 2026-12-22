@@ -47,6 +47,7 @@ public:
     [[nodiscard]] int GetStrength() const;
     [[nodiscard]] int GetStamina() const;
     [[nodiscard]] int GetAgility() const;
+    [[nodiscard]] int GetEffectiveAgility() const;
     [[nodiscard]] int GetDefense() const;
     [[nodiscard]] int GetIntelligence() const;
     [[nodiscard]] double GetTotalCrit() const;
@@ -56,7 +57,7 @@ public:
     [[nodiscard]] const Weapon* GetWeapon() const;
     [[nodiscard]] const Armor* GetArmor() const;
     [[nodiscard]] std::string GetKind() const;
-    int TakeDamage(int amount);
+    int TakeDamage(int amount, bool silentDodge = false);
     void Heal(int amount);
     [[nodiscard]] bool IsAlive() const;
     [[nodiscard]] virtual CharacterClass GetClass() const = 0;

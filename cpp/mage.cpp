@@ -24,13 +24,10 @@ Mage::Mage(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapo
     {
         throw InvalidParameter("maxMana", maxMana);
     }
-    std::cout << "Создан маг: " << GetName() << "\n";
 }
 
 Mage::~Mage() noexcept
-{
-    std::cout << "Маг уничтожен: " << GetName() << "\n";
-}
+{}
 
 int Mage::Attack(BaseCharacter& target)
 {
@@ -104,7 +101,12 @@ void Mage::UseSkill(BaseCharacter& target)
     bool isCrit = (finalDamage > skillDamage);
     int dealtDamage = target.TakeDamage(finalDamage);
     BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
-    std::cout << GetName() << " использует навык, бросает огненный шар в " << target.GetName() << " и наносит " << dealtDamage << " урона\n";
+    std::cout << GetName() << " использует навык, бросает огненный шар в " << target.GetName() << " и наносит " << dealtDamage << " урона";
+    if (isCrit)
+    {
+        std::cout << " (КРИТ!)";
+    }
+    std::cout << "\n";
 }
 
 void Mage::SkipTurn()

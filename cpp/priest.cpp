@@ -23,13 +23,10 @@ Priest::Priest(const std::string& name, int maxHealth, std::unique_ptr<Weapon> w
     {
         throw InvalidParameter("maxMana", maxMana);
     }
-    std::cout << "Создан жрец: " << GetName() << "\n";
 }
 
 Priest::~Priest() noexcept
-{
-    std::cout << "Жрец уничтожен: " << GetName() << "\n";
-}
+{}
 
 int Priest::Attack(BaseCharacter& target)
 {
@@ -77,14 +74,7 @@ std::unique_ptr<BaseCharacter> Priest::Clone() const
 
 std::string Priest::Describe() const
 {
-    return GetName() + "\nЗдоровье:                " + std::to_string(GetHealth())
-                     + "\nВыносливость:            " + std::to_string(GetStamina())
-                     + "\nЛовкость:                " + std::to_string(GetAgility())
-                     + "\nЗащита:                  " + std::to_string(GetDefense())
-                     + "\nИнтеллект:               " + std::to_string(GetIntelligence())
-                     + "\nКритический урон:       x" + std::to_string(GetTotalCrit())
-                     + "\nШанс критического удара: " + std::to_string(GetTotalCritChance())
-                     + "\nМана:                    " + std::to_string(mana) + "/" + std::to_string(maxMana) + "\n";
+    return BaseCharacter::Describe() + "Мана:                    " + std::to_string(mana) + "/" + std::to_string(maxMana) + "\n";
 }
 
 void Priest::UseSkill(BaseCharacter& target)

@@ -22,13 +22,10 @@ Rogue::Rogue(const std::string& name, int maxHealth, std::unique_ptr<Weapon> wea
     {
         throw InvalidParameter("poisonDamage", poisonDamage);
     }
-    std::cout << "Создан разбойник: " << GetName() << "\n";
 }
 
 Rogue::~Rogue() noexcept
-{
-    std::cout << "Разбойник уничтожен: " << GetName() << "\n";
-}
+{}
 
 int Rogue::Attack(BaseCharacter& target)
 {
@@ -36,13 +33,13 @@ int Rogue::Attack(BaseCharacter& target)
     {
         throw CharacterIsDead(GetName());
     }
-
     if (!target.IsAlive())
     {
         throw CharacterIsDead(target.GetName());
     }
 
     int totalDealtDamage = 0;
+    bool anyCrit = false;
 
     for (int i = 0; i < 2; i++)
     {
@@ -53,21 +50,24 @@ int Rogue::Attack(BaseCharacter& target)
 
         int baseDamage = GetWeapon()->CalculateBaseDamage(GetStrength());
         int finalDamage = ApplyCrit(baseDamage);
-        bool isCrit = (finalDamage > baseDamage);
-        int dealtDamage = target.TakeDamage(finalDamage);
-        BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
-        totalDealtDamage += dealtDamage;
-        GetWeapon()->Use();
-
-        std::cout << GetName() << " атакует " << target.GetName();
-        if (isCrit)
+        if (finalDamage > baseDamage)
         {
-            std::cout << " и наносит критический удар(x" << GetTotalCrit() << ") " << dealtDamage << "\n";
-        } 
-        else
-        {
-            std::cout << " и наносит " << dealtDamage << " урона.\n";
+            anyCrit = true;
         }
+        totalDealtDamage += target.TakeDamage(finalDamage, true);
+        GetWeapon()->Use();
+    }
+
+    BattleLog::LogAttack(*this, target, totalDealtDamage, anyCrit);
+    if (totalDealtDamage == 0)
+    {
+        std::cout << target.GetName() << " уклонился или полностью заблокировал двойной выпад " << GetName() << "!\n";
+    }
+    else
+    {
+        std::cout << GetName() << " совершает двойную атаку клинками по " << target.GetName()
+                  << " и наносит суммарно " << totalDealtDamage << " урона"
+                  << (anyCrit ? " (КРИТ!)" : "") << "\n";
     }
 
     return totalDealtDamage;
@@ -80,13 +80,7 @@ std::unique_ptr<BaseCharacter> Rogue::Clone() const
 
 std::string Rogue::Describe() const
 {
-    return GetName() + "\nЗдоровье:                " + std::to_string(GetHealth())
-                     + "\nВыносливость:            " + std::to_string(GetStamina())
-                     + "\nЛовкость:                " + std::to_string(GetAgility())
-                     + "\nЗащита:                  " + std::to_string(GetDefense())
-                     + "\nИнтеллект:               " + std::to_string(GetIntelligence())
-                     + "\nКритический урон:       x" + std::to_string(GetTotalCrit())
-                     + "\nШанс критического удара: " + std::to_string(GetTotalCritChance()) + "\n";
+    return BaseCharacter::Describe() + "Шанс критического удара: " + std::to_string(GetTotalCritChance()) + "\n";
 }
     
 void Rogue::UseSkill(BaseCharacter& target)
@@ -106,21 +100,29 @@ void Rogue::UseSkill(BaseCharacter& target)
         throw NotEnoughStamina(GetName(), staminaSkillCost, GetStamina());
     }
 
+    int totalDealtDamage = 0;
+    bool anyCrit = false;
+
     for (int i = 0; i < 2; i++)
     {
         int baseDamage = GetWeapon()->CalculateBaseDamage(GetStrength());
         int skillDamage = ApplyCrit(baseDamage) + poisonDamage;
-        bool isCrit = (skillDamage > baseDamage + poisonDamage);
-        int dealtDamage = target.TakeDamage(skillDamage);
-        BattleLog::LogAttack(*this, target, dealtDamage, isCrit);
-        GetWeapon()->Use();
-        std::cout << GetName() << " использует навык и наносит удар ядовитым оружием " << target.GetName() << " и наносит " << dealtDamage;
-        if (isCrit)
+        if (skillDamage > baseDamage + poisonDamage)
         {
-            std::cout << " (КРИТ)";
+            anyCrit = true;
         }
-        std::cout << "\n";
+        totalDealtDamage += target.TakeDamage(skillDamage);
+        GetWeapon()->Use();
     }
+
+    BattleLog::LogAttack(*this, target, totalDealtDamage, anyCrit);
+    std::cout << GetName() << " использует навык (двойной ядовитый удар) против " << target.GetName()
+              << " и наносит суммарно " << totalDealtDamage << " урона";
+    if (anyCrit)
+    {
+        std::cout << " (КРИТ!)";
+    }
+    std::cout << "\n";
 }
 
 void Rogue::SkipTurn()

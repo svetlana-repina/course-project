@@ -8,7 +8,7 @@ private:
     int mana;
     int maxMana;
     static constexpr int manaAttackCost = 5;
-    static constexpr int manaSkillCost = 20;
+    static constexpr int manaSkillCost = 15;
 
 public:
     Mage(const std::string& name, int maxHealth, std::unique_ptr<Weapon> weapon, std::unique_ptr<Armor> armor, int maxMana);

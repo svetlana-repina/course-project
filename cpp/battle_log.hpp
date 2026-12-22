@@ -41,4 +41,5 @@ public:
     static void LogResult(BaseCharacter* winner);
     static int GetEntryCount();
     static void PrintBattleLog();
+    static bool SaveToFile(const std::string& filename);
 };

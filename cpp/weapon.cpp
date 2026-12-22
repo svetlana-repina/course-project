@@ -16,9 +16,7 @@ Weapon::Weapon()
                     CharacterClass::Mage,
                     CharacterClass::Priest, 
                     CharacterClass::Rogue }
-{
-    std::cout << "Создано оружие по умолчанию: " << name << "\n";
-}
+{}
 
 Weapon::Weapon(const std::string& name, int damage, DamageType damageType, int maxDurability, 
     double bonusCrit, double bonusCritChance, std::vector<CharacterClass> allowedClasses)
@@ -51,13 +49,10 @@ Weapon::Weapon(const std::string& name, int damage, DamageType damageType, int m
     {
         throw std::invalid_argument("Список допустимых классов не может быть пустым");
     }
-    std::cout << "Создано оружие: " << name << "\n";
 }
 
 Weapon::~Weapon() noexcept
-{
-    std::cout << "Оружие уничтожено: " << name << "\n";
-}
+{}
 
 std::string Weapon::GetName() const 
 {

@@ -28,14 +28,12 @@ namespace RpgBattleSystem
             }
             Mana = maxMana;
             MaxMana = maxMana;
-            Console.WriteLine($"Создан маг: {Name}");
         }
 
         private Mage(Mage other) : base(other)
         {
             Mana = other.Mana;
             MaxMana = other.MaxMana;
-            Console.WriteLine($"Создана копия мага: {Name}");
         }
 
         public Mage ShallowCopy() => (Mage)MemberwiseClone();
@@ -98,8 +96,13 @@ namespace RpgBattleSystem
             bool isCrit = (finalDamage > skillDamage);
             int dealtDamage = target.TakeDamage(finalDamage);
             BattleLog.LogAttack(this, target, dealtDamage, isCrit);
-
-            Console.WriteLine($"{Name} использует навык, бросает огненный шар в {target.Name} и наносит {dealtDamage} урона");
+            
+            Console.Write($"{Name} использует навык, бросает огненный шар в {target.Name} и наносит {dealtDamage} урона");
+            if (isCrit)
+            {
+                Console.Write(" (КРИТ!)");
+            }
+            Console.WriteLine();
         }
 
         public override void SkipTurn()

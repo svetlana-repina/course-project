@@ -16,7 +16,7 @@ namespace RpgBattleSystem
             }
             _fighters.AddLast(fighter);
 
-            var sorted = _fighters.OrderByDescending(f => f.Agility).ToList();
+            var sorted = _fighters.OrderByDescending(f => f.GetEffectiveAgility()).ToList();
             _fighters.Clear();
             foreach (var item in sorted)
             {

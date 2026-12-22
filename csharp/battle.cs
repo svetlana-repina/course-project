@@ -4,22 +4,13 @@ namespace RpgBattleSystem
 {
     public class Battle
     {
-        private BaseCharacter _fighter1;
-        private BaseCharacter _fighter2;
+        private readonly BaseCharacter _fighter1;
+        private readonly BaseCharacter _fighter2;
+        private readonly TurnQueue<BaseCharacter> _turnQueue = new();
         private int _turnCount;
         private IActionChooser _chooser1;
         private IActionChooser _chooser2;
-        public Func<BaseCharacter, ActionType>? BotTactic { get; set; }
-
-        public Battle()
-        {
-            _fighter1 = null;
-            _fighter2 = null;
-            _turnCount = 0;
-            _chooser1 = new ConsoleActionChooser();
-            _chooser2 = new ConsoleActionChooser();
-            Console.WriteLine("Создан пустой бой");
-        }
+        private const int MaxTurns = 50;
 
         public Battle(BaseCharacter f1, BaseCharacter f2)
             : this(f1, f2, new ConsoleActionChooser(), new ConsoleActionChooser())
@@ -29,66 +20,39 @@ namespace RpgBattleSystem
         {
             if (f1 == null || f2 == null)
             {
-                Console.WriteLine("Ошибка! Оба участника должны быть заданы.");
-                _fighter1 = null;
-                _fighter2 = null;
-                _turnCount = 0;
-                _chooser1 = new ConsoleActionChooser();
-                _chooser2 = new ConsoleActionChooser();
-                return;
+                throw new ArgumentNullException("Оба участника боя должны быть заданы.");
             }
             _fighter1 = f1;
             _fighter2 = f2;
-            _turnCount = 0;
             _chooser1 = c1;
             _chooser2 = c2;
-            Console.WriteLine($"Начался бой между {f1.Name} и {f2.Name}");
+
+            _turnQueue.Add(_fighter1);
+            _turnQueue.Add(_fighter2);
+
+            Console.WriteLine($"Начался бой между {_fighter1.Name} и {_fighter2.Name}");
+            var first = _turnQueue.PeekNext();
+            Console.WriteLine($"Первым ходит {first?.Name} (эффективная ловкость: {first?.GetEffectiveAgility()})");
         }
 
         public void SetChoosers(IActionChooser c1, IActionChooser c2)
         {
-            if (c1 != null)
-            {
-                _chooser1 = c1;
-            }
-            if (c2 != null)
-            {
-                _chooser2 = c2;
-            }
+            if (c1 != null) _chooser1 = c1;
+            if (c2 != null) _chooser2 = c2;
         }
 
-        public BaseCharacter GetWinner()
+        public BaseCharacter? GetWinner()
         {
-            if (_fighter1 == null || _fighter2 == null)
-            {
-                return null;
-            }
-            if (!IsFinished())
-            {
-                return null;
-            }
-            bool f1IsAlive = _fighter1.IsAlive();
-            bool f2IsAlive = _fighter2.IsAlive();
-            if (!f1IsAlive && !f2IsAlive)
-            {
-                return null;
-            }
-            return f1IsAlive ? _fighter1 : _fighter2;
+            if (!IsFinished()) return null;
+            bool f1Alive = _fighter1.IsAlive();
+            bool f2Alive = _fighter2.IsAlive();
+            if (f1Alive == f2Alive) return null;
+            return f1Alive ? _fighter1 : _fighter2;
         }
 
-        public bool IsFinished()
-        {
-            if (_fighter1 == null || _fighter2 == null)
-            {
-                return true;
-            }
-            return !_fighter1.IsAlive() || !_fighter2.IsAlive();
-        }
+        public bool IsFinished() => !_fighter1.IsAlive() || !_fighter2.IsAlive() || _turnCount >= MaxTurns;
 
-        public int GetTurnCount()
-        {
-            return _turnCount;
-        }
+        public int GetTurnCount() => _turnCount;
 
         public void PerformTurn()
         {
@@ -97,49 +61,63 @@ namespace RpgBattleSystem
                 Console.WriteLine("Бой уже завершён");
                 return;
             }
+
+            var actor = _turnQueue.PopNext()!;
+            var target = ReferenceEquals(actor, _fighter1) ? _fighter2 : _fighter1;
+            var chooser = ReferenceEquals(actor, _fighter1) ? _chooser1 : _chooser2;
+
             _turnCount++;
-            Console.WriteLine($"-------- Ход {_turnCount} --------");
+            Console.WriteLine($"\n-------- Ход {_turnCount} ({actor.Name}) --------");
 
-            BaseCharacter actor = (_turnCount % 2 == 1) ? _fighter1 : _fighter2;
-            BaseCharacter target = (_turnCount % 2 == 1) ? _fighter2 : _fighter1;
-
-            ActionType action;
-            if (_turnCount % 2 == 1)
+            while (true)
             {
-                action = _chooser1.ChooseAction(actor);
-            }
-            else if (BotTactic != null)
-            {
-                action = BotTactic(actor);
-            }
-            else
-            {
-                action = _chooser2.ChooseAction(actor);
-            }
-
-            try
-            {
-                switch(action)
+                ActionType action = chooser.ChooseAction(actor);
+                try
                 {
-                    case ActionType.Attack: actor.Attack(target); break;
-                    case ActionType.Skill: actor.UseSkill(target); break;
-                    case ActionType.Skip: actor.SkipTurn(); break;
+                    switch (action)
+                    {
+                        case ActionType.Attack: actor.Attack(target); break;
+                        case ActionType.Skill:  actor.UseSkill(target); break;
+                        case ActionType.Skip:   actor.SkipTurn(); break;
+                    }
+                    break;
+                }
+                catch (Exception error) when (error is NotEnoughMana or NotEnoughStamina)
+                {
+                    if (chooser.IsInteractive)
+                    {
+                        Console.WriteLine($"{error.Message}. Выберите другое действие!");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"{error.Message}, поэтому пропускает ход.");
+                        actor.SkipTurn();
+                        break;
+                    }
+                }
+                catch (Exception error)
+                {
+                    Console.WriteLine($"Ошибка: {error.Message}");
+                    break;
                 }
             }
-            catch (NotEnoughMana error)
+        }
+
+        public void Run()
+        {
+            BattleLog.SetTitle($"{_fighter1.Name} vs {_fighter2.Name}");
+            BattleLog.Log($"Бой начался: {_fighter1.Name} против {_fighter2.Name}");
+
+            while (!IsFinished())
             {
-                Console.WriteLine($"Перехвачено: {error.Message}, ход пропущен");
-                actor.SkipTurn();
+                Console.WriteLine($"\n[Состояние] {_fighter1.Name}: {_fighter1.Health} HP | {_fighter2.Name}: {_fighter2.Health} HP");
+                PerformTurn();
             }
-            catch (NotEnoughStamina error)
-            {
-                Console.WriteLine($"Перехвачено: {error.Message}, ход пропущен");
-                actor.SkipTurn();
-            }
-            catch (Exception error)
-            {
-                Console.WriteLine($"Ошибка: {error.Message}");
-            }
+
+            Console.WriteLine("\n================ ИТОГ БОЯ ================");
+            PrintWinner();
+            BattleLog.LogResult(GetWinner());
+            BattleLog.PrintBattleLog();
         }
 
         public void PrintWinner()
@@ -149,32 +127,20 @@ namespace RpgBattleSystem
                 Console.WriteLine("Бой ещё не закончен");
                 return;
             }
-            BaseCharacter winner = GetWinner();
+            var winner = GetWinner();
             if (winner != null)
             {
-                Console.WriteLine($"{winner.Name} победил за {_turnCount} ходов");
+                int winnerTurns = (_turnCount + 1) / 2;
+                Console.WriteLine($"{winner.Name} победил за {winnerTurns} своих ходов (всего ходов в бою: {_turnCount})!");
+            }
+            else if (_turnCount >= MaxTurns)
+            {
+                Console.WriteLine($"Ничья! Достигнут лимит в {MaxTurns} ходов.");
             }
             else
             {
-                Console.WriteLine("Ничья. Оба бойца умерли");
+                Console.WriteLine("Ничья. Оба бойца пали в бою.");
             }
         }
-
-        public override string ToString()
-        {
-            string str = $"======== Текущее состояние боя (ход {_turnCount}) ========\n";
-            if (_fighter1 != null)
-            {
-                str += _fighter1.Describe();
-            }
-            if (_fighter2 != null)
-            {
-                str += _fighter2.Describe();
-            }
-            str += "===============================================";
-            return str;
-        }
-
-        public bool IsEarlyTurn(int maxEarlyTurn) => _turnCount <= maxEarlyTurn;
     }
 }

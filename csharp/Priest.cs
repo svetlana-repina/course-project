@@ -28,15 +28,12 @@ namespace RpgBattleSystem
             }
             Mana = maxMana;
             MaxMana = maxMana;
-
-            Console.WriteLine($"Создан жрец: {Name}");
         }
 
         private Priest(Priest other) : base(other)
         {
             Mana = other.Mana;
             MaxMana = other.MaxMana;
-            Console.WriteLine($"Создана копия жреца: {Name}");
         }
 
         public Priest ShallowCopy() => (Priest)MemberwiseClone();
@@ -104,16 +101,7 @@ namespace RpgBattleSystem
 
         public override BaseCharacter Clone() => new Priest(this);
 
-        public override string Describe() =>
-                $"{Name}\n" +
-                $"Здоровье:                {Health}/{MaxHealth}\n" +
-                $"Выносливость:            {Stamina}/{MaxStamina}\n" +
-                $"Ловкость:                {Agility}\n" +
-                $"Защита:                  {Defense}\n" +
-                $"Интеллект:               {Intelligence}\n" +
-                $"Критический урон:       x{GetTotalCrit()}\n" +
-                $"Шанс критического удара: {GetTotalCritChance():F2}%\n" +
-                $"Мана:                    {Mana}/{MaxMana}\n";
+        public override string Describe() => base.Describe() + $"Мана:                    {Mana}/{MaxMana}\n";
 
         public bool SpendMana(int amount)
         {

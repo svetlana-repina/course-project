@@ -32,13 +32,11 @@ namespace RpgBattleSystem
                 throw new InvalidCharacterParameter("rage", rage);
             }
             Rage = rage;
-            Console.WriteLine($"Создан воин: {Name}");
         }
 
         private Warrior(Warrior other) : base(other)
         {
             Rage = other.Rage;
-            Console.WriteLine($"Создана копия воина: {Name}");
         }
 
         public Warrior ShallowCopy() => (Warrior)MemberwiseClone();

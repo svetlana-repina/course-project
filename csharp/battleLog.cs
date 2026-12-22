@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace RpgBattleSystem
 {
@@ -122,6 +123,41 @@ namespace RpgBattleSystem
             }
             Console.WriteLine($"Журнал {_title} закрыт.\nЗаписей: {_entries.Count}");
             _disposed = true;
+        }
+
+        public static bool SaveToFile(string filename)
+        {
+            try
+            {
+                using var writer = new StreamWriter(filename);
+                writer.WriteLine($"========== ЖУРНАЛ БОЯ: {_title} ==========");
+                foreach (LogEntry entry in _entries)
+                {
+                    string line = entry switch
+                    {
+                        AttackEvent e => $"[Атака] {e.Attacker} -> {e.Target}: {e.Damage} урона{(e.IsCrit ? " (КРИТ!)" : "")}",
+                        HealEvent e   => $"[Лечение] {e.Healer} восстановил {e.Amount} HP",
+                        StatusEvent e => $"[Событие] {e.Message}",
+                        _             => throw new ArgumentOutOfRangeException(nameof(entry))
+                    };
+                    writer.WriteLine(line);
+                }
+
+                if (_totalDamageByFighter.Count > 0)
+                {
+                    writer.WriteLine("--- Статистика урона: ---");
+                    foreach (var (name, dmg) in _totalDamageByFighter)
+                    {
+                        writer.WriteLine($"  {name}: {dmg}");
+                    }
+                }
+                writer.WriteLine("========================================");
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

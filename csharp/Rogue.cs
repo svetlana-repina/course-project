@@ -25,55 +25,44 @@ namespace RpgBattleSystem
                 throw new InvalidCharacterParameter("poisonDamage", poisonDamage);
             }
             PoisonDamage = poisonDamage;
-            Console.WriteLine($"Создан разбойник: {Name}");
         }
 
         private Rogue(Rogue other) : base(other)
         {
             PoisonDamage = other.PoisonDamage;
-            Console.WriteLine($"Создана копия разбойника: {Name}");
         }
 
         public Rogue ShallowCopy() => (Rogue)MemberwiseClone();
 
         public override int Attack(BaseCharacter target)
         {
-            if (!IsAlive())
-            {
-                throw new CharacterIsDead(Name);
-            }
-            if (!target.IsAlive())
-            {
-                throw new CharacterIsDead(target.Name);
-            }
+            if (!IsAlive()) throw new CharacterIsDead(Name);
+            if (!target.IsAlive()) throw new CharacterIsDead(target.Name);
 
             int totalDealtDamage = 0;
+            bool anyCrit = false;
 
             for (int i = 0; i < 2; i++)
             {
                 if (!SpendStamina(StaminaAttackCost))
-                {
                     throw new NotEnoughStamina(Name, StaminaAttackCost, Stamina);
-                }
 
                 int baseDamage = Weapon.CalculateBaseDamage(Strength);
                 int finalDamage = ApplyCrit(baseDamage);
-                bool isCrit = (finalDamage > baseDamage);
-                int dealtDamage = target.TakeDamage(finalDamage);
-                BattleLog.LogAttack(this, target, dealtDamage, isCrit);
-                totalDealtDamage += dealtDamage;
+                if (finalDamage > baseDamage) anyCrit = true;
+
+                totalDealtDamage += target.TakeDamage(finalDamage, silentDodge: true);
                 Weapon.Use();
+            }
 
-                Console.Write($"{Name} атакует {target.Name}");
-                if (isCrit)
-                {
-                    Console.WriteLine($" и наносит критический удар(x{GetTotalCrit()}) {dealtDamage}");
-                }
-                else
-                { 
-                    Console.WriteLine($" и наносит {dealtDamage} урона.");
-                }
-
+            BattleLog.LogAttack(this, target, totalDealtDamage, anyCrit);
+            if (totalDealtDamage == 0)
+            {
+                Console.WriteLine($"{target.Name} уклонился или полностью заблокировал двойной удар {Name}!");
+            }
+            else
+            {
+                Console.WriteLine($"{Name} наносит двойной удар клинками по {target.Name} и наносит суммарно {totalDealtDamage} урона{(anyCrit ? " (КРИТ!)" : "")}");
             }
 
             return totalDealtDamage;
@@ -81,34 +70,32 @@ namespace RpgBattleSystem
 
         public override void UseSkill(BaseCharacter target)
         {
-            if (!IsAlive())
-            {
-                throw new CharacterIsDead(Name);
-            }
-            if (!target.IsAlive())
-            {
-                throw new CharacterIsDead(target.Name);
-            }
+            if (!IsAlive()) throw new CharacterIsDead(Name);
+            if (!target.IsAlive()) throw new CharacterIsDead(target.Name);
             if (!SpendStamina(StaminaSkillCost))
-            {
                 throw new NotEnoughStamina(Name, StaminaSkillCost, Stamina);
-            }
+
+            int totalDealtDamage = 0;
+            bool anyCrit = false;
 
             for (int i = 0; i < 2; i++)
             {
                 int baseDamage = Weapon.CalculateBaseDamage(Strength);
                 int skillDamage = ApplyCrit(baseDamage) + PoisonDamage;
-                bool isCrit = (skillDamage > baseDamage + PoisonDamage);
-                int dealtDamage = target.TakeDamage(skillDamage);
-                BattleLog.LogAttack(this, target, dealtDamage, isCrit);
-                Weapon.Use();
+                if (skillDamage > baseDamage + PoisonDamage) anyCrit = true;
 
-                Console.Write($"{Name} использует навык и наносит удар ядовитым оружием {target.Name} и наносит {dealtDamage}");
-                if (isCrit)
-                {
-                    Console.Write("(КРИТ)");
-                }
-                Console.WriteLine();
+                totalDealtDamage += target.TakeDamage(skillDamage, silentDodge: true);
+                Weapon.Use();
+            }
+
+            BattleLog.LogAttack(this, target, totalDealtDamage, anyCrit);
+            if (totalDealtDamage == 0)
+            {
+                Console.WriteLine($"{target.Name} уклонился или полностью заблокировал ядовитый выпад {Name}!");
+            }
+            else
+            {
+                Console.WriteLine($"{Name} использует навык (двойной ядовитый удар) против {target.Name} и наносит суммарно {totalDealtDamage} урона{(anyCrit ? " (КРИТ!)" : "")}");
             }
         }
 
@@ -120,15 +107,6 @@ namespace RpgBattleSystem
 
         public override BaseCharacter Clone() => new Rogue(this);
 
-        public override string Describe() =>
-                $"{Name}\n" +
-                $"Здоровье:                {Health}/{MaxHealth}\n" +
-                $"Выносливость:            {Stamina}/{MaxStamina}\n" +
-                $"Ловкость:                {Agility}\n" +
-                $"Защита:                  {Defense}\n" +
-                $"Интеллект:               {Intelligence}\n" +
-                $"Критический урон:       x{GetTotalCrit()}\n" +
-                $"Шанс критического удара: {GetTotalCritChance():F2}%\n" +
-                $"Урон от яда:             {PoisonDamage}\n";
+        public override string Describe() => base.Describe() + $"Урон от яда:             {PoisonDamage}\n";
     }
 }

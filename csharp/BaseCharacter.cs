@@ -87,7 +87,6 @@ namespace RpgBattleSystem
             Armor = armor;
             Class = ownerClass;
             _count++;
-            Console.WriteLine($"Создан персонаж: {Name}");
         }
 
         protected BaseCharacter(BaseCharacter other)
@@ -107,8 +106,6 @@ namespace RpgBattleSystem
             Armor = new Armor(other.Armor);
             Class = other.Class;
             _count++;
-
-            Console.WriteLine($"Создана копия персонажа: {Name}");
         }
 
         public abstract int Attack(BaseCharacter target);
@@ -118,10 +115,16 @@ namespace RpgBattleSystem
 
         public virtual string Describe()
         {
-            return $"{Name}\nЗдоровье:               {Health}/{MaxHealth}\nВыносливость:            {Stamina}/{MaxStamina}\n" +
-                   $"Ловкость:                {Agility}\nЗащита:                  {Defense}\nИнтеллект:               {Intelligence}\n" +
-                   $"Критический урон:       x{GetTotalCrit()}\nШанс критического удара: {GetTotalCritChance():F2}%\n";
+            return $"{Name} [{Class.ClassToString()}]\n" +
+            $"Здоровье:                {Health}/{MaxHealth}\n" +
+            $"Выносливость:            {Stamina}/{MaxStamina}\n" +
+            $"Ловкость:                {GetEffectiveAgility()} (базовая: {Agility})\n" +
+            $"Защита:                  {Defense}\n" +
+            $"Интеллект:               {Intelligence}\n" +
+            $"Критический урон:       x{GetTotalCrit():F2}\n" +
+            $"Шанс критического удара: {GetTotalCritChance():F1}%\n";
         }
+
 
         public double GetTotalCrit() => Crit + (Weapon?.BonusCrit ?? 0.0);
 
@@ -131,7 +134,7 @@ namespace RpgBattleSystem
             return total > 100.0 ? 100.0 : total;
         }
 
-        public int TakeDamage(int amount)
+        public int TakeDamage(int amount, bool silentDodge = false)
         {
             if (amount < 0)
             {
@@ -139,16 +142,13 @@ namespace RpgBattleSystem
                 return 0;
             }
 
-            double dodgeChance = Agility * 1.5;
-            if (dodgeChance > 50.0)
+            double dodgeChance = Math.Min(50.0, GetEffectiveAgility() * 1.5);
+            if (_random.NextDouble() * 100.0 < dodgeChance)
             {
-                dodgeChance = 50.0;
-            }
-
-            double rand_num = _random.NextDouble() * 100;
-            if (rand_num < dodgeChance)
-            {
-                Console.WriteLine($"{Name} уклоняется от атаки!");
+                if (!silentDodge)
+                {
+                    Console.WriteLine($"{Name} уклоняется от атаки!");
+                }
                 return 0;
             }
 
@@ -240,6 +240,12 @@ namespace RpgBattleSystem
         }
 
         public string GetKind() => "персонаж";
+
+        public int GetEffectiveAgility()
+        {
+            int penalty = (Armor != null && !Armor.IsBroken()) ? Armor.AgilityPenalty : 0;
+            return Math.Max(0, Agility - penalty);
+        }
 
         protected bool SpendStamina(int amount)
         {

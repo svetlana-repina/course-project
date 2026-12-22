@@ -12,6 +12,7 @@ namespace RpgBattleSystem
     public interface IActionChooser
     {
         ActionType ChooseAction(BaseCharacter hero);
+        bool IsInteractive => true;
     }
 
     public sealed class ConsoleActionChooser : IActionChooser
@@ -48,5 +49,6 @@ namespace RpgBattleSystem
         {
             return (ActionType)_random.Next(3);
         }
+        public bool IsInteractive => false;
     }
 }

@@ -17,9 +17,7 @@ namespace RpgBattleSystem
 
         public Weapon()
             : this("Кулак", 1, DamageType.Physical, 100, 0.0, 0.0)
-        {
-            Console.WriteLine($"Создано оружие по умолчанию: {Name}");
-        }
+        {}
 
         public Weapon(string name, int damage, DamageType damageType, int maxDurability, 
         double bonusCrit, double bonusCritChance, IEnumerable<CharacterClass>? allowedClasses = null)
@@ -57,7 +55,6 @@ namespace RpgBattleSystem
                 throw new ArgumentException("Список классов пуст");
             }
             AllowedClasses = list;
-            Console.WriteLine($"Создано оружие: {Name}");
         }
 
         public Weapon(Weapon other)
